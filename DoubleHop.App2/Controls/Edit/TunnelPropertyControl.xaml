@@ -1,0 +1,53 @@
+<UserControl x:Class="DoubleHop.App2.Controls.Edit.TunnelPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:models="clr-namespace:DoubleHop.Core2.Models;assembly=DoubleHop.Core2"
+             xmlns:property="clr-namespace:DoubleHop.App2.Controls.Property"
+             xmlns:edit="clr-namespace:DoubleHop.App2.Controls.Edit"
+             xmlns:enums="clr-namespace:DoubleHop.Core2.Enums;assembly=DoubleHop.Core2"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DataContext="{d:DesignInstance Type=models:TunnelViewModels, IsDesignTimeCreatable=True}">
+    <!-- Форма свойств туннеля: строка = контрол строки по типу свойства.
+         Подпись, подсказка и биндинг строятся внутри строки от DataContext по имени свойства,
+         поэтому имя в Property должно совпадать с именем свойства модели.
+         Стороны PeerA/PeerB здесь не редактируются: это ссылки на пиров, списка пиров у туннеля нет. -->
+    <StackPanel Orientation="Vertical">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            
+            <!-- Стороны туннеля — универсальные строки-ссылки: пустая сторона показывает
+                 место связки, заполненная — карточку узла. Property — какое свойство модели
+                 заполнять, Value — какой тип узла принимает это место. -->
+            <property:ClassPropertyControl Grid.Row="0" Grid.Column="0"
+                                           Property="VpsA"
+                                           Value="{x:Static enums:ProtocolType.Vps}"/>
+            <property:ClassPropertyControl Grid.Row="0" Grid.Column="1"
+                                           Property="VpsB"
+                                           Value="{x:Static enums:ProtocolType.Vps}"/>
+            
+            <edit:PeerPropertyControl Grid.Row="1" Grid.Column="0" 
+                                      DataContext="{Binding PeerA}"
+                                      Margin="5 0"/>
+            <edit:PeerPropertyControl Grid.Row="1" Grid.Column="1" 
+                                      DataContext="{Binding PeerB}"
+                                      Margin="5 0"/>
+        </Grid>
+
+        <!-- Порт туннеля — свойство самого туннеля: у каждой пары узлов он свой и попадает
+             и в ListenPort стороны B, и в Endpoint стороны A. -->
+        <property:TextPropertyControl Property="ListenPort"/>
+
+        <edit:AmneziaConfigPropertyControl DataContext="{Binding AmneziaConfig}"/>
+    </StackPanel>
+    
+</UserControl>

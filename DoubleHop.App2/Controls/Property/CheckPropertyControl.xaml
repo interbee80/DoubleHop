@@ -1,0 +1,20 @@
+<property:AbstractPropertyControl x:Class="DoubleHop.App2.Controls.Property.CheckPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:property="clr-namespace:DoubleHop.App2.Controls.Property"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             x:Name="Root">
+    <!-- Строка формы свойств для bool: подпись сверху, флажок снизу.
+         Наружу отдаётся только имя свойства (Property="FakeTls"): биндинг флажка,
+         [DisplayName] для подписи и [Description] для пояснения строятся в code-behind. -->
+    <StackPanel Orientation="Vertical">
+        <StackPanel Orientation="Horizontal">
+            <CheckBox x:Name="Value"/>
+            <TextBlock x:Name="Title" Margin="0,0,0,3"/>
+        </StackPanel>
+        <TextBlock x:Name="Hint" Style="{StaticResource PropertyHint}"/>
+    </StackPanel>
+</property:AbstractPropertyControl>

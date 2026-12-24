@@ -1,0 +1,34 @@
+﻿<property:AbstractPropertyControl x:Class="DoubleHop.App2.Controls.Property.ClassPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:property="clr-namespace:DoubleHop.App2.Controls.Property"
+             xmlns:controls="clr-namespace:DoubleHop.App2.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="140" d:DesignWidth="220"
+             x:Name="Root">
+    <!-- Строка формы для ссылки на узел схемы: подпись из [DisplayName], под ней место связки
+         (пустое свойство) или карточка узла (заполненное), затем подсказка из [Description].
+         Биндинги и видимость строятся в code-behind: путь к свойству модели известен
+         только из Property ("VpsA"), как и у остальных строк формы.
+         Бросок принимает сама строка (AllowDrop в code-behind), поэтому другой узел можно
+         бросить и на уже занятую сторону — ссылка переприсвоится. -->
+    <StackPanel Orientation="Vertical">
+        <TextBlock x:Name="Title" Margin="0,0,0,3"/>
+        <!-- Рамка подсвечивается, пока над строкой держат подходящий узел.
+             Background="Transparent" обязателен: без закрашенного фона рамка прозрачна для мыши,
+             и тогда промах попадает в родительскую карточку — DragOver/Drop до строки не доходят,
+             курсор показывает «нельзя» (крестик), хотя Value подходящий. -->
+        <Border x:Name="Frame" BorderThickness="2" CornerRadius="7" BorderBrush="Transparent" Background="Transparent">
+            <Grid>
+                <!-- Место связки — только вид: события перетаскивания обрабатывает строка -->
+                <controls:DropControl x:Name="DropZone" Height="100" Margin="5,0"
+                                      IsHitTestVisible="False"
+                                      Value="{Binding Value, ElementName=Root}"/>
+                <controls:ReadProtocolControl x:Name="Card" Margin="5,0"/>
+            </Grid>
+        </Border>
+        <TextBlock x:Name="Hint" Style="{StaticResource PropertyHint}"/>
+    </StackPanel>
+</property:AbstractPropertyControl>

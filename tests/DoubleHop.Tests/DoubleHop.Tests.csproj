@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Юнит-тесты на xUnit. Версии совпадают с шаблоном `dotnet new xunit` из .NET 10:
+        так они заведомо совместимы с SDK и не расходятся с новым тестовым проектом.
+        Запуск: dotnet test tests/DoubleHop.Tests
+    -->
+
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <RootNamespace>DoubleHop.Tests</RootNamespace>
+        <AssemblyName>DoubleHop.Tests</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1"/>
+        <PackageReference Include="xunit" Version="2.9.3"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\DoubleHop.Core2\DoubleHop.Core2.csproj"/>
+    </ItemGroup>
+
+</Project>
