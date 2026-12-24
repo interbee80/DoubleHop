@@ -84,7 +84,10 @@ public partial class EnumPropertyControl : AbstractPropertyControl
         var converter = PropertyRow.FindConverter("EnumMemberConverter", static () => new EnumMemberConverter());
 
         var text = new FrameworkElementFactory(typeof(TextBlock));
-        text.SetBinding(TextBlock.TextProperty, new Binding { Converter = converter });
+
+        // MultiBinding с кодом языка: подпись элемента перечисления — тоже перевод,
+        // и при смене языка она должна обновиться, а сам элемент данных не меняется.
+        text.SetBinding(TextBlock.TextProperty, PropertyRow.BuildSelfBinding(converter));
 
         return new DataTemplate { VisualTree = text };
     }

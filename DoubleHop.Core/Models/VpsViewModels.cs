@@ -11,7 +11,7 @@ public class VpsViewModels: AbstractProtocolViewModels, IServiceRoute
     public override ProtocolType Protocol => ProtocolType.Vps;
 
     /// <summary>Публичный адрес (IP или DDNS): на него смотрят клиенты (A) или промежуточный узел (B).</summary>
-    [DisplayName("Публичный адрес")]
+    [DisplayName("Model.Vps.PublicAddress.Title")]
     [Description(Descriptions.Vps.PublicAddress)]
     public string PublicAddress { get; set => SetProperty(ref field, value); }  = "";
 
@@ -33,7 +33,7 @@ public class VpsViewModels: AbstractProtocolViewModels, IServiceRoute
     /// </para>
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Адрес подключения")]
+    [DisplayName("Model.Vps.ClientAddress.Title")]
     [Description(Descriptions.Vps.ClientAddress)]
     public string ClientAddress
     {

@@ -15,15 +15,15 @@ public class PeerViewModels: AbstractProtocolViewModels
 {
     public override ProtocolType Protocol => ProtocolType.Peer;
     
-    [DisplayName("Адрес пира")]
+    [DisplayName("Model.Peer.Address.Title")]
     [Description(Descriptions.Peer.Address)]
     public string Address { get; set => SetProperty(ref field, value); } = "";
     
-    [DisplayName("Приватный ключ")]
+    [DisplayName("Model.Peer.PrivateKey.Title")]
     [Description(Descriptions.Peer.PrivateKey)]
     public string PrivateKey { get; set => SetProperty(ref field, value); }
 
-    [DisplayName("Публичный ключ")]
+    [DisplayName("Model.Peer.PublicKey.Title")]
     [Description(Descriptions.Peer.PublicKey)]
     [JsonIgnore]
     public string PublicKey { get; private set => SetProperty(ref field, value); }

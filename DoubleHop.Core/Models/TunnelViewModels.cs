@@ -12,19 +12,19 @@ public class TunnelViewModels: AbstractProtocolViewModels, IServiceRoute
 {
     public override ProtocolType Protocol => ProtocolType.Tunnel;
     
-    [DisplayName("Конфигурация протокола Amnezia")]
+    [DisplayName("Model.AwgService.AmneziaConfig.Title")]
     [Description(Descriptions.AwgService.AmneziaConfig)]
     public AmneziaConfigViewModels AmneziaConfig { get; set => SetProperty(ref field, value); } = new ();
     
-    [DisplayName("Порт туннеля")]
+    [DisplayName("Model.Tunnel.ListenPort.Title")]
     [Description(Descriptions.Tunnel.ListenPort)]
     public ushort ListenPort { get; set => SetProperty(ref field, value); } = Consts.Network.TunnelPort;
     
-    [DisplayName("Сторона A")]
+    [DisplayName("Model.Tunnel.PeerA.Title")]
     [Description(Descriptions.Tunnel.Peers)]
     public PeerViewModels PeerA { get; init; } = new();
 
-    [DisplayName("Сторона B")]
+    [DisplayName("Model.Tunnel.PeerB.Title")]
     [Description(Descriptions.Tunnel.Peers)]
     public PeerViewModels PeerB { get; init; } = new();
         

@@ -15,8 +15,15 @@
          у DataContext-биндингов.
          ClipToBounds: содержимое карточки не выходит за её границы, даже если внутри
          длинный текст (иначе список «вылезает» по ширине). -->
-    <Border x:Name="Card" Padding="10,8" Margin="0,0,0,5" ClipToBounds="True"
-            ToolTip="{Binding Converter={StaticResource TypeDescriptionConverter}}">
+    <Border x:Name="Card" Padding="10,8" Margin="0,0,0,5" ClipToBounds="True">
+        <!-- Подсказка типа — перевод атрибута класса, поэтому MultiBinding с кодом языка:
+             иначе после смены языка она осталась бы на прежнем. -->
+        <Border.ToolTip>
+            <MultiBinding Converter="{StaticResource TypeDescriptionConverter}">
+                <Binding Mode="OneWay"/>
+                <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+            </MultiBinding>
+        </Border.ToolTip>
         
         <Border.Style>
             <!-- Выбранный узел отличается фоном и акцентной рамкой; в остальном — обычная карточка.

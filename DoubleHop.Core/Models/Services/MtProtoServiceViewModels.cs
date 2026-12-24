@@ -38,15 +38,15 @@ public class MtProtoServiceViewModels: PortForwardServiceViewModels
 {
     public override ProtocolType Protocol => ProtocolType.MtProto;
 
-    [DisplayName("Секрет прокси")]
+    [DisplayName("Model.MtProto.Secret.Title")]
     [Description(Descriptions.MtProto.Secret)]
     public string Secret { get; set => SetProperty(ref field, value); } = SecretGen.Hex(16);
 
-    [DisplayName("Воркеры")]
+    [DisplayName("Model.MtProto.Workers.Title")]
     [Description(Descriptions.MtProto.Workers)]
     public ushort Workers { get; set => SetProperty(ref field, value); } = 4;
 
-    [DisplayName("Тег прокси")]
+    [DisplayName("Model.MtProto.Tag.Title")]
     [Description(Descriptions.MtProto.Tag)]
     public string Tag { get; set => SetProperty(ref field, value); } = "";
 
@@ -62,7 +62,7 @@ public class MtProtoServiceViewModels: PortForwardServiceViewModels
     /// аргументом <c>--domain</c>: клиент и mtproto-proxy должны видеть один и тот же домен,
     /// иначе маскировка не сойдётся. Требуется только при включённом FakeTLS.
     /// </remarks>
-    [DisplayName("Домен для Fake-TLS")]
+    [DisplayName("Model.MtProto.FakeTlsDomain.Title")]
     [Description(Descriptions.MtProto.FakeTlsDomain)]
     public string FakeTlsDomain { get; set => SetProperty(ref field, value); } = "";
 
@@ -74,7 +74,7 @@ public class MtProtoServiceViewModels: PortForwardServiceViewModels
     /// и отозвать один, не меняя остальные. Оригинальный <c>mtproxy/start.sh</c> делает то же
     /// самое переменной <c>MTPROXY_ADDITIONAL_SECRETS</c>.
     /// </remarks>
-    [DisplayName("Дополнительные секреты")]
+    [DisplayName("Model.MtProto.AdditionalSecrets.Title")]
     [Description(Descriptions.MtProto.AdditionalSecrets)]
     public string AdditionalSecrets { get; set => SetProperty(ref field, value); } = "";
 
@@ -86,7 +86,7 @@ public class MtProtoServiceViewModels: PortForwardServiceViewModels
     /// Её собирают там, где показывают — в карточке и в шаринге.
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Ссылка для клиента")]
+    [DisplayName("Model.MtProto.Link.Title")]
     [Description(Descriptions.MtProto.Link)]
     public string PublicLink
     {

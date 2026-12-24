@@ -20,7 +20,7 @@ namespace DoubleHop.App.WpfConverters;
 /// в разметке требует константу и не умеет брать перевод из файла языка.
 /// </para>
 /// </remarks>
-public class EnumMemberConverter : IValueConverter
+public class EnumMemberConverter : IValueConverter, IMultiValueConverter
 {
     private const string NullAsPrefix = "NullAs:";
 
@@ -38,8 +38,15 @@ public class EnumMemberConverter : IValueConverter
 
         return value?.ToString();
     }
-    
+
+    /// <summary>Значение — первый элемент набора; код языка нужен только как сигнал к пересчёту.</summary>
+    public object? Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        Convert(values.Length > 0 ? values[0] : null, targetType, parameter, culture);
+
     public object ConvertBack(object? value, Type targetType, 
         object? parameter, CultureInfo culture)
+        => throw new NotImplementedException();
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture)
         => throw new NotImplementedException();
 }

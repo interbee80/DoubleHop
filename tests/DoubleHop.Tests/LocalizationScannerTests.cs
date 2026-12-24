@@ -140,6 +140,132 @@ public sealed class LocalizationScannerTests
         Assert.Contains("Control.Protocol.Copy", keys);
     }
 
+    [Fact]
+    [Trait("Purpose", "В атрибутах моделей Core не осталось русского текста: подпись и подсказка — это ключи")]
+    public void ModelAttributesHaveNoCyrillicText()
+    {
+        var problems = new List<string>();
+
+        foreach (var path in CoreSourceFiles())
+        {
+            var text = StripComments(File.ReadAllText(path));
+
+            foreach (var literal in AttributeLiterals(text, "DisplayName").Concat(AttributeLiterals(text, "Description")))
+            {
+                if (HasCyrillic(literal))
+                    problems.Add($"{Path.GetFileName(path)}: {literal}");
+            }
+        }
+
+        Assert.True(problems.Count == 0,
+            "в атрибутах моделей остался русский текст:" + Environment.NewLine + string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Каждый ключ из атрибутов Core есть в en.json: иначе в форме появилось бы имя ключа")]
+    public void EveryModelAttributeKeyExistsInEnglish()
+    {
+        var english = LoadEnglish();
+        var descriptionKeys = DescriptionConstantKeys();
+
+        bool Exists(string key) =>
+            english.TryGet(key, out _) ||
+            PluralSuffixes.Any(suffix => english.TryGet(key + suffix, out _));
+
+        var missing = new List<string>();
+
+        foreach (var path in CoreSourceFiles())
+        {
+            var text = StripComments(File.ReadAllText(path));
+
+            // [DisplayName("Model.X.Y.Title")] — ключ записан прямо.
+            foreach (var literal in AttributeLiterals(text, "DisplayName"))
+            {
+                if (IsKeyLike(literal) && !Exists(literal))
+                    missing.Add($"{Path.GetFileName(path)}: {literal}");
+            }
+
+            // [Description("Model.X.Y.Description")] — тоже прямо.
+            foreach (var literal in AttributeLiterals(text, "Description"))
+            {
+                if (IsKeyLike(literal) && !Exists(literal))
+                    missing.Add($"{Path.GetFileName(path)}: {literal}");
+            }
+
+            // [Description(Descriptions.Группа.Имя)] — ключ берётся из константы.
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(text, @"\[Description\(Descriptions\.(\w+)\.(\w+)\)\]"))
+            {
+                var constName = $"{match.Groups[1].Value}.{match.Groups[2].Value}";
+
+                if (!descriptionKeys.TryGetValue(constName, out var key))
+                    missing.Add($"{Path.GetFileName(path)}: нет константы Descriptions.{constName}");
+                else if (!Exists(key))
+                    missing.Add($"{Path.GetFileName(path)}: Descriptions.{constName} → {key}");
+            }
+        }
+
+        Assert.True(missing.Count == 0,
+            "ключи атрибутов, которых нет в en.json:" + Environment.NewLine + string.Join(Environment.NewLine, missing));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Сканер атрибутов видит реальные ключи моделей, а не проходит вхолостую")]
+    public void ModelAttributeScannerFindsKeys()
+    {
+        var descriptionKeys = DescriptionConstantKeys();
+
+        Assert.True(descriptionKeys.Count > 60, $"констант Descriptions найдено мало: {descriptionKeys.Count}");
+        Assert.Equal("Model.Ssh.Host.Description", descriptionKeys["Ssh.Host"]);
+
+        var titles = CoreSourceFiles()
+            .SelectMany(path => AttributeLiterals(StripComments(File.ReadAllText(path)), "DisplayName"))
+            .Count(IsKeyLike);
+
+        Assert.True(titles > 40, $"подписей-ключей найдено мало: {titles}");
+    }
+
+    /// <summary>Исходники моделей и сервисов Core.</summary>
+    private static IEnumerable<string> CoreSourceFiles() =>
+        Directory.EnumerateFiles(Path.Combine(RepositoryLayout.Root, "DoubleHop.Core"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) &&
+                           !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+
+    /// <summary>Строковые литералы внутри атрибутов с указанным именем: <c>[DisplayName("…")]</c>.</summary>
+    private static IEnumerable<string> AttributeLiterals(string text, string attribute) =>
+        System.Text.RegularExpressions.Regex
+            .Matches(text, @"\[" + attribute + @"\(""((?:[^""\\]|\\.)*)""\)\]")
+            .Select(match => match.Groups[1].Value);
+
+    /// <summary>Значение похоже на ключ файла языка, а не на обычный текст.</summary>
+    private static bool IsKeyLike(string text) =>
+        System.Text.RegularExpressions.Regex.IsMatch(text, @"^[A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+$");
+
+    /// <summary>Карта «Группа.Имя» → значение константы из <c>Descriptions.cs</c>.</summary>
+    private static Dictionary<string, string> DescriptionConstantKeys()
+    {
+        var path = Path.Combine(RepositoryLayout.Root, "DoubleHop.Core", "Models", "Descriptions.cs");
+        var text = File.ReadAllText(path);
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        // Группы объявлены как вложенные статические классы: идём по файлу, запоминая текущую.
+        var group = "";
+        foreach (var line in text.Split('\n'))
+        {
+            var groupMatch = System.Text.RegularExpressions.Regex.Match(line, @"public static class (\w+)");
+            if (groupMatch.Success)
+                group = groupMatch.Groups[1].Value;
+
+            var constMatch = System.Text.RegularExpressions.Regex.Match(
+                line, @"public const string (\w+)\s*=\s*""([^""]*)""");
+
+            if (constMatch.Success)
+                map[$"{group}.{constMatch.Groups[1].Value}"] = constMatch.Groups[2].Value;
+        }
+
+        return map;
+    }
+
     /// <summary>Эталонный язык прямо с диска: разбор без запуска приложения.</summary>
     private static DoubleHop.Core.Localization.LanguageInfo LoadEnglish()
     {

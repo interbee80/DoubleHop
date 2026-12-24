@@ -33,7 +33,7 @@ public abstract class PortForwardServiceViewModels: AbstractServiceViewModels
     /// (диапазон ограничен), и это ловит проверка конфигурации; но «само по себе» оно
     /// больше не появляется.
     /// </remarks>
-    [DisplayName("Порт сервиса на B")]
+    [DisplayName("Model.Service.TargetPort.Title")]
     [Description(Descriptions.Service.TargetPort)]
     public ushort TargetPort { get; set => SetProperty(ref field, value); }
 

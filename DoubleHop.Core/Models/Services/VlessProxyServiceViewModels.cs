@@ -27,7 +27,7 @@ public class VlessProxyServiceViewModels: PortForwardServiceViewModels
 {
     public override ProtocolType Protocol => ProtocolType.VLess;
 
-    [DisplayName("UUID клиента")]
+    [DisplayName("Model.Vless.Uuid.Title")]
     [Description(Descriptions.Vless.Uuid)]
     public string Uuid { get; set => SetProperty(ref field, value); } = Guid.NewGuid().ToString();
 
@@ -35,7 +35,7 @@ public class VlessProxyServiceViewModels: PortForwardServiceViewModels
     [Description(Descriptions.Vless.Flow)]
     public string Flow { get; set => SetProperty(ref field, value); } = "xtls-rprx-vision";
 
-    [DisplayName("Маскируемый сайт (dest)")]
+    [DisplayName("Model.Vless.Dest.Title")]
     [Description(Descriptions.Vless.Dest)]
     public string Dest { get; set => SetProperty(ref field, value); } = "www.microsoft.com:443";
 
@@ -47,11 +47,11 @@ public class VlessProxyServiceViewModels: PortForwardServiceViewModels
     [Description(Descriptions.Vless.ShortId)]
     public string ShortId { get; set => SetProperty(ref field, value); } = SecretGen.Hex(4);
 
-    [DisplayName("Приватный ключ Reality")]
+    [DisplayName("Model.Vless.PrivateKey.Title")]
     [Description(Descriptions.Vless.Keys)]
     public string PrivateKey { get; set => SetProperty(ref field, value); } = NewPrivateKey();
 
-    [DisplayName("Отпечаток TLS (fp)")]
+    [DisplayName("Model.Vless.Fingerprint.Title")]
     [Description(Descriptions.Vless.Fingerprint)]
     public string Fingerprint { get; set => SetProperty(ref field, value); } = "chrome";
 
@@ -61,7 +61,7 @@ public class VlessProxyServiceViewModels: PortForwardServiceViewModels
     /// был бы заметен, а сам ключ меняется только вместе с приватным.
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Публичный ключ Reality")]
+    [DisplayName("Model.Vless.PublicKey.Title")]
     [Description(Descriptions.Vless.Keys)]
     public string PublicKey
     {
@@ -81,7 +81,7 @@ public class VlessProxyServiceViewModels: PortForwardServiceViewModels
 
     /// <summary>Ссылка для клиента: адрес узла A, порт, UUID и параметры Reality.</summary>
     [JsonIgnore]
-    [DisplayName("Ссылка для клиента")]
+    [DisplayName("Model.Vless.Link.Title")]
     [Description(Descriptions.Vless.Link)]
     public string PublicLink
     {

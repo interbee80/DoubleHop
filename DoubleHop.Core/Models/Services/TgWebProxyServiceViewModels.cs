@@ -30,11 +30,11 @@ public class TgWebProxyServiceViewModels: PortForwardServiceViewModels
 {
     public override ProtocolType Protocol => ProtocolType.WebProxy;
 
-    [DisplayName("Порт HTTPS на A")]
+    [DisplayName("Model.WebProxy.HttpsPort.Title")]
     [Description(Descriptions.WebProxy.HttpsPort)]
     public override ushort PublicPort { get; set => SetProperty(ref field, value); } = 443;
 
-    [DisplayName("Порт HTTP на A")]
+    [DisplayName("Model.WebProxy.HttpPort.Title")]
     [Description(Descriptions.WebProxy.HttpPort)]
     public ushort HttpPort { get; set => SetProperty(ref field, value); } = 80;
 
@@ -47,7 +47,7 @@ public class TgWebProxyServiceViewModels: PortForwardServiceViewModels
     /// В прямом режиме оба порта «на B» не используются: контейнер слушает 443 и 80 прямо
     /// на узле, и клиент приходит туда же.
     /// </remarks>
-    [DisplayName("Порт HTTP на B")]
+    [DisplayName("Model.WebProxy.HttpTargetPort.Title")]
     [Description(Descriptions.WebProxy.HttpTargetPort)]
     public ushort HttpTargetPort { get; set => SetProperty(ref field, value); } = 8080;
 
@@ -103,23 +103,23 @@ public class TgWebProxyServiceViewModels: PortForwardServiceViewModels
         ? [Consts.Network.WebProxyHttpsPort, Consts.Network.WebProxyHttpPort]
         : base.EntryPorts;
 
-    [DisplayName("Секрет прокси")]
+    [DisplayName("Model.WebProxy.Secret.Title")]
     [Description(Descriptions.WebProxy.Secret)]
     public string Secret { get; set => SetProperty(ref field, value); } = "";
 
-    [DisplayName("Домен")]
+    [DisplayName("Model.WebProxy.Hostname.Title")]
     [Description(Descriptions.WebProxy.Hostname)]
     public string Hostname { get; set => SetProperty(ref field, value); } = "";
 
-    [DisplayName("Режим переноса")]
+    [DisplayName("Model.WebProxy.CarrierMode.Title")]
     [Description(Descriptions.WebProxy.CarrierMode)]
     public SecretMode CarrierMode { get; set => SetProperty(ref field, value); }
 
-    [DisplayName("Воркеры mtproto-proxy")]
+    [DisplayName("Model.WebProxy.Workers.Title")]
     [Description(Descriptions.WebProxy.Workers)]
     public ushort Workers { get; set => SetProperty(ref field, value); } = 1;
     
-    [DisplayName("E-mail для Let's Encrypt")]
+    [DisplayName("Model.WebProxy.AcmeEmail.Title")]
     [Description(Descriptions.WebProxy.AcmeEmail)]
     public string AcmeEmail { get; set => SetProperty(ref field, value); } = "";
 
@@ -132,7 +132,7 @@ public class TgWebProxyServiceViewModels: PortForwardServiceViewModels
     /// два источника правды, которые разойдутся при смене домена или секрета.
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Ссылка для клиента")]
+    [DisplayName("Model.WebProxy.PublicLink.Title")]
     [Description(Descriptions.WebProxy.PublicLink)]
     public string PublicLink =>
         string.IsNullOrWhiteSpace(Hostname) || string.IsNullOrWhiteSpace(Secret)

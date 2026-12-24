@@ -16,7 +16,7 @@ namespace DoubleHop.App.WpfConverters;
 /// «что это за сущность», а не «что делает это поле». Текст атрибута идёт через
 /// <see cref="Localizer.TOr"/>: ключ переводится, обычный текст остаётся собой.
 /// </remarks>
-public class TypeDescriptionConverter : IValueConverter
+public class TypeDescriptionConverter : IValueConverter, IMultiValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -27,6 +27,13 @@ public class TypeDescriptionConverter : IValueConverter
         return string.IsNullOrWhiteSpace(text) ? null : Localizer.TOr(text, text);
     }
 
+    /// <summary>Значение — первый элемент набора; код языка нужен только как сигнал к пересчёту.</summary>
+    public object? Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        Convert(values.Length > 0 ? values[0] : null, targetType, parameter, culture);
+
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotImplementedException();
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture)
         => throw new NotImplementedException();
 }

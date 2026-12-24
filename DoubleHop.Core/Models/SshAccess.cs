@@ -11,29 +11,29 @@ namespace DoubleHop.Core.Models;
 public sealed class SshAccess: ObservableObject
 {
     /// <summary>Адрес SSH. Если пусто — берётся PublicAddress узла.</summary>
-    [DisplayName("SSH-адрес")]
+    [DisplayName("Model.Ssh.Host.Title")]
     [Description(Descriptions.Ssh.Host)]
     public string Host { get; set => SetProperty(ref field, value); } = "";
 
-    [DisplayName("Порт SSH")]
+    [DisplayName("Model.Ssh.Port.Title")]
     [Description(Descriptions.Ssh.Port)]
     public ushort Port { get; set => SetProperty(ref field, value); } = 22;
 
-    [DisplayName("Пользователь SSH")]
+    [DisplayName("Model.Ssh.User.Title")]
     [Description(Descriptions.Ssh.User)]
     public string User { get; set => SetProperty(ref field, value); } = "root";
 
-    [DisplayName("Способ входа")]
+    [DisplayName("Model.Ssh.AuthMethod.Title")]
     [Description(Descriptions.Ssh.AuthMethod)]
     public SshAuthMethod AuthMethod { get; set => SetProperty(ref field, value); } = SshAuthMethod.Password;
 
     /// <summary>Путь к приватному ключу (OpenSSH/PuTTY .ppk).</summary>
-    [DisplayName("Путь к приватному ключу")]
+    [DisplayName("Model.Ssh.PrivateKeyPath.Title")]
     [Description(Descriptions.Ssh.PrivateKeyPath)]
     public string PrivateKeyPath { get; set => SetProperty(ref field, value); } = "";
 
     /// <summary>Пароль (или парольная фраза ключа), зашифрованный DPAPI.</summary>
-    [DisplayName("Пароль")]
+    [DisplayName("Model.Ssh.Password.Title")]
     [Description(Descriptions.Ssh.Password)]
     public string Password { get; set => SetProperty(ref field, value); } = "";
 
@@ -41,17 +41,17 @@ public sealed class SshAccess: ObservableObject
     /// Пароль root для sudo: нужен только там, где sudo спрашивает пароль root, а не
     /// пользователя (в sudoers включён <c>Defaults rootpw</c>).
     /// </summary>
-    [DisplayName("Пароль root")]
+    [DisplayName("Model.Ssh.RootPassword.Title")]
     [Description(Descriptions.Ssh.RootPassword)]
     public string RootPassword { get; set => SetProperty(ref field, value); } = "";
 
     /// <summary>Пиннинг host key: SHA256:... полученный при первом подключении.</summary>
-    [DisplayName("Отпечаток host key")]
+    [DisplayName("Model.Ssh.HostKeyFingerprint.Title")]
     [Description(Descriptions.Ssh.HostKeyFingerprint)]
     public string HostKeyFingerprint { get; set => SetProperty(ref field, value); } = "";
 
     /// <summary>Не проверять host key (для лабораторных стендов).</summary>
-    [DisplayName("Не проверять host key")]
+    [DisplayName("Model.Ssh.AllowUnknownHostKey.Title")]
     [Description(Descriptions.Ssh.AllowUnknownHostKey)]
     public bool AllowUnknownHostKey { get; set => SetProperty(ref field, value); }
 

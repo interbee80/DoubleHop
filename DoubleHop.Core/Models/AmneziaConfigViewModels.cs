@@ -21,7 +21,7 @@ namespace DoubleHop.Core.Models;
 [Description(Descriptions.Types.AmneziaConfig)]
 public class AmneziaConfigViewModels: ObservableObject
 {
-    [DisplayName("Интерфейс")]
+    [DisplayName("Model.Amnezia.Interface.Title")]
     [Description(Descriptions.Amnezia.Interface)]
     public string Interface { get; set => SetProperty(ref field, value); } = "awg0";
     

@@ -14,8 +14,10 @@ namespace DoubleHop.App.WpfConverters;
 /// <remarks>
 /// Как и <see cref="DisplayNameConverter"/>, текст атрибута идёт через
 /// <see cref="Localizer.TOr"/>: ключ переводится, обычный текст остаётся собой.
+/// Конвертер умеет и <see cref="IMultiValueConverter"/> — форма свойств наблюдает за языком,
+/// иначе подсказка осталась бы на прежнем языке после переключения.
 /// </remarks>
-public class DescriptionConverter : IValueConverter
+public class DescriptionConverter : IValueConverter, IMultiValueConverter
 {
     public object? Convert(object? value, Type targetType, 
         object? parameter, CultureInfo culture)
@@ -31,8 +33,15 @@ public class DescriptionConverter : IValueConverter
         }
         return null;
     }
-    
+
+    /// <summary>Значение — первый элемент набора; код языка нужен только как сигнал к пересчёту.</summary>
+    public object? Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        Convert(values.Length > 0 ? values[0] : null, targetType, parameter, culture);
+
     public object ConvertBack(object? value, Type targetType, 
         object? parameter, CultureInfo culture)
+        => throw new NotImplementedException();
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture)
         => throw new NotImplementedException();
 }

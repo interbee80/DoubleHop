@@ -24,15 +24,15 @@ public class Sock5ServiceViewModels: PortForwardServiceViewModels
 {
     public override ProtocolType Protocol => ProtocolType.Sock5;
 
-    [DisplayName("Пользователь")]
+    [DisplayName("Model.Sock5.User.Title")]
     [Description(Descriptions.Sock5.User)]
     public string User { get; set => SetProperty(ref field, value); } = SecretGen.AlphaNum(8);
 
-    [DisplayName("Пароль")]
+    [DisplayName("Model.Sock5.Password.Title")]
     [Description(Descriptions.Sock5.Password)]
     public string Password { get; set => SetProperty(ref field, value); } = SecretGen.AlphaNum(16);
 
-    [DisplayName("Лимит соединений (3proxy)")]
+    [DisplayName("Model.Sock5.MaxConnect.Title")]
     [Description(Descriptions.Sock5.MaxConnect)]
     public ushort MaxConnect { get; set => SetProperty(ref field, value); }
 
@@ -43,7 +43,7 @@ public class Sock5ServiceViewModels: PortForwardServiceViewModels
     /// Не хранится в модели: адрес A и порт меняются, а копия ссылки разошлась бы с ними.
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Ссылка для клиента")]
+    [DisplayName("Model.Sock5.Link.Title")]
     [Description(Descriptions.Sock5.Link)]
     public string PublicLink
     {
@@ -59,7 +59,7 @@ public class Sock5ServiceViewModels: PortForwardServiceViewModels
     }
 
 
-    [DisplayName("Публичный порт на A")]
+    [DisplayName("Model.Service.PublicPort.Title")]
     [Description(Descriptions.Service.PublicPort)]
     public override ushort PublicPort { get; set => SetProperty(ref field, value); } = 1080;
 

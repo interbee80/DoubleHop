@@ -19,11 +19,11 @@ public class AmneziaAwgServiceViewModels: AbstractServiceViewModels
 {
     public override ProtocolType Protocol => ProtocolType.AmneziaWg;
 
-    [DisplayName("Пир интерфейса выхода")]
+    [DisplayName("Model.AwgService.Peer.Title")]
     [Description(Descriptions.AwgService.Peer)]
     public PeerViewModels Peer { get; set => SetProperty(ref field, value); } = new();
     
-    [DisplayName("Конфигурация протокола Amnezia")]
+    [DisplayName("Model.AwgService.AmneziaConfig.Title")]
     [Description(Descriptions.AwgService.AmneziaConfig)]
     public AmneziaConfigViewModels AmneziaConfig { get; set => SetProperty(ref field, value); } = new ();
     
@@ -54,7 +54,7 @@ public class AmneziaAwgServiceViewModels: AbstractServiceViewModels
     [JsonIgnore]
     public ICommand GeneratePresharedKey => new RelayCommand(() => PresharedKey = SecretGen.Key());
 
-    [DisplayName("Пиры интерфейса AmneziaWG")]
+    [DisplayName("Model.AwgService.Peers.Title")]
     [Description(Descriptions.AwgService.Peers)]
     public ObservableCollection<PeerViewModels> Peers { get; init; } = [];
    

@@ -26,7 +26,7 @@ namespace DoubleHop.Core.Models.Services;
 public abstract class AbstractServiceViewModels: AbstractProtocolViewModels
 {
     /// <summary>Маршрут сервиса: туннель или VPS; null — маршрут не выбран.</summary>
-    [DisplayName("Маршрут")]
+    [DisplayName("Model.Service.ServiceRoute.Title")]
     [Description(Descriptions.Service.ServiceRoute)]
     [JsonIgnore]
     public IServiceRoute? ServiceRoute
@@ -75,7 +75,7 @@ public abstract class AbstractServiceViewModels: AbstractProtocolViewModels
     [JsonIgnore]
     public bool IsTunnel => ServiceRoute is TunnelViewModels;
 
-    [DisplayName("Публичный порт на A")]
+    [DisplayName("Model.Service.PublicPort.Title")]
     [Description(Descriptions.Service.PublicPort)]
     public virtual ushort PublicPort { get; set => SetProperty(ref field, value); }
 
@@ -88,7 +88,7 @@ public abstract class AbstractServiceViewModels: AbstractProtocolViewModels
     /// порт из модели и так есть, а копия однажды разошлась бы с ним.
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Порт для клиента")]
+    [DisplayName("Model.Service.EntryPort.Title")]
     [Description(Descriptions.Service.EntryPort)]
     public virtual ushort EntryPort => PublicPort;
 
@@ -116,7 +116,7 @@ public abstract class AbstractServiceViewModels: AbstractProtocolViewModels
     /// </para>
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Имя контейнера")]
+    [DisplayName("Model.Service.ContainerName.Title")]
     [Description(Descriptions.Service.ContainerName)]
     public virtual string ContainerName => Consts.Markers.ServiceContainer(Protocol, Title);
 
@@ -129,7 +129,7 @@ public abstract class AbstractServiceViewModels: AbstractProtocolViewModels
     /// здесь только выбор источника.
     /// </remarks>
     [JsonIgnore]
-    [DisplayName("Адрес подключения")]
+    [DisplayName("Model.Service.EntryHost.Title")]
     [Description(Descriptions.Service.EntryHost)]
     public string EntryHost => ServiceRoute switch
     {

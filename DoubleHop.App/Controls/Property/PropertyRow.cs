@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using DoubleHop.App.Localization;
 using DoubleHop.App.WpfConverters;
 
 namespace DoubleHop.App.Controls.Property;
@@ -12,6 +13,12 @@ namespace DoubleHop.App.Controls.Property;
 /// <para>
 /// Биндинг без Path отдаёт конвертеру сам DataContext, а ConverterParameter — имя свойства,
 /// поэтому конвертеры атрибутов находят нужное свойство модели без хардкода типа.
+/// </para>
+/// <para>
+/// Значение приходит не одиночной привязкой, а <see cref="MultiBinding"/>: второй источник —
+/// <see cref="Loc.LanguageCode"/>. Атрибут на модели не меняется при смене языка, поэтому
+/// обычная привязка не перезапустила бы конвертер и подпись осталась бы на прежнем языке.
+/// Код языка меняется — привязка пересчитывается, и строка переводится на месте.
 /// </para>
 /// </summary>
 internal static class PropertyRow
@@ -54,17 +61,51 @@ internal static class PropertyRow
         return dot < 0 ? (string.Empty, path) : (path[..dot], path[(dot + 1)..]);
     }
 
-    /// <summary>Биндинг от DataContext: без Path значение уходит конвертеру как есть.</summary>
-    public static Binding BuildBinding(string parentPath, string name, IValueConverter? converter)
+    /// <summary>
+    /// Привязка значения атрибута: DataContext → конвертер, плюс наблюдение за языком.
+    /// </summary>
+    /// <remarks>
+    /// Конвертер должен уметь <see cref="IMultiValueConverter"/>: первое значение — сам объект
+    /// модели, второе — код языка, который нужен только как сигнал к пересчёту.
+    /// </remarks>
+    public static BindingBase BuildBinding(string parentPath, string name, IValueConverter? converter)
     {
-        var binding = new Binding
+        var source = new Binding();
+
+        if (!string.IsNullOrEmpty(parentPath))
+            source.Path = new PropertyPath(parentPath);
+
+        var binding = new MultiBinding
         {
-            Converter = converter,
+            Converter = converter as IMultiValueConverter,
             ConverterParameter = name,
         };
 
-        if (!string.IsNullOrEmpty(parentPath))
-            binding.Path = new PropertyPath(parentPath);
+        binding.Bindings.Add(source);
+        binding.Bindings.Add(new Binding(nameof(Loc.LanguageCode))
+        {
+            Source = Loc.Instance,
+            Mode = BindingMode.OneWay,
+        });
+
+        return binding;
+    }
+
+    /// <summary>Привязка к самому DataContext с наблюдением за языком: для шаблонов элементов.</summary>
+    public static BindingBase BuildSelfBinding(IValueConverter? converter, object? parameter = null)
+    {
+        var binding = new MultiBinding
+        {
+            Converter = converter as IMultiValueConverter,
+            ConverterParameter = parameter,
+        };
+
+        binding.Bindings.Add(new Binding());
+        binding.Bindings.Add(new Binding(nameof(Loc.LanguageCode))
+        {
+            Source = Loc.Instance,
+            Mode = BindingMode.OneWay,
+        });
 
         return binding;
     }
