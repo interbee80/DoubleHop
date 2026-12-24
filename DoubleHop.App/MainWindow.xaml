@@ -7,6 +7,7 @@
         xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
         xmlns:controls="clr-namespace:DoubleHop.App.Controls"
         xmlns:local="clr-namespace:DoubleHop.App"
+        xmlns:loc="clr-namespace:DoubleHop.App.Localization"
         Title="DoubleHop — VPS_DOUBLE_HOP" Height="860" Width="1480"
         MinHeight="620" MinWidth="1180"
         Background="{StaticResource WindowBrush}"
@@ -80,8 +81,22 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
-                                    </StackPanel>
+                <!-- Выбор языка: флаг 16×16 из файла языка, по клику — список всех загруженных
+                     языков. Смена применяется сразу ко всем открытым окнам: подписи привязаны
+                     к общему синглтону Loc и перечитываются по событию смены языка. -->
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button x:Name="LanguageButton" Style="{StaticResource MiniIconButton}"
+                            Click="OnLanguageButtonClick"
+                            ToolTip="{loc:Tr Language.Tooltip}"
+                            AutomationProperties.Name="{loc:Tr Language.Tooltip}"
+                            AutomationProperties.AutomationId="LanguageButton">
+                        <Border x:Name="LanguageFlag" Width="16" Height="16" CornerRadius="2" ClipToBounds="True">
+                            <TextBlock x:Name="LanguageLetters" Text="EN" FontSize="8" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Button>
+                </StackPanel>
             </DockPanel>
         </Border>
 

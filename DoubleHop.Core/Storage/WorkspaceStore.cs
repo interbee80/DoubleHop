@@ -32,6 +32,16 @@ public sealed class WorkspaceSettings
 
     /// <summary>История рабочих элементов, свежие сверху.</summary>
     public List<WorkspaceEntry> Recent { get; set; } = new();
+
+    /// <summary>
+    /// Код выбранного языка интерфейса (<c>en</c>, <c>ru</c>, …).
+    /// </summary>
+    /// <remarks>
+    /// <c>null</c> — пользователь ещё не выбирал язык: тогда при старте берётся язык системы,
+    /// если он есть в папке <c>Languages</c>, иначе английский. После первого явного выбора
+    /// значение хранится здесь и больше не переопределяется.
+    /// </remarks>
+    public string? Language { get; set; }
 }
 
 /// <summary>

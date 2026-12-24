@@ -53,6 +53,39 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>Каталог состояния приложения — показывается в статус-баре.</summary>
     public string StorePath => _store.Directory;
 
+    /// <summary>
+    /// Сохранённый выбор языка; <c>null</c> — пользователь ещё не выбирал.
+    /// </summary>
+    /// <remarks>
+    /// Читается при старте в <c>App.OnStartup</c>, поэтому здесь только запись: сам выбор
+    /// делает <see cref="DoubleHop.Core.Localization.Localizer"/>, а окно сообщает о нём сюда.
+    /// </remarks>
+    public string? SavedLanguage => _store.Settings.Language;
+
+    /// <summary>
+    /// Запоминает выбранный язык, чтобы он применился при следующем запуске.
+    /// </summary>
+    /// <remarks>
+    /// Неудачная запись настроек не отменяет уже применённый язык и не показывается ошибкой:
+    /// выбор живёт в памяти до конца сеанса, а на диск попадёт при следующем сохранении.
+    /// </remarks>
+    public void RememberLanguage(string code)
+    {
+        if (string.Equals(_store.Settings.Language, code, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _store.Settings.Language = code;
+
+        try
+        {
+            _store.Save();
+        }
+        catch (Exception)
+        {
+            // Каталог настроек недоступен — язык всё равно уже применён в этом сеансе.
+        }
+    }
+
     /// <summary>Файл, с которым работаем сейчас (null — ещё не сохраняли).</summary>
     public string? CurrentProjectPath { get; private set; }
 

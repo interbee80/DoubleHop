@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "code": "ru",
+  "name": "Русский",
+  "flag": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABDSURBVFhH7dQxAQAgDAPBBiEYQAGGcVQ9YUcAWf7HTDdFtl3Bxjv8DgAAAADiANU+XHE0AAAAAFCvyRVHAwAAQBxwAZwiCDVd94tjAAAAAElFTkSuQmCC",
+  "pluralRule": "ru",
+  "strings": {
+    "Language.Tooltip": "Язык интерфейса",
+    "Language.None": "Файлы языков не найдены"
+  }
+}

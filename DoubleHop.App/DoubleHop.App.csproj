@@ -12,6 +12,16 @@
       <Resource Include="Resources\**" />
     </ItemGroup>
 
+    <!-- Файлы языков должны лежать рядом с исполняемым файлом обычными файлами: тогда новый
+         xx.json в папке Languages добавляет язык в меню без пересборки. Поэтому Content,
+         а не Resource (Resource вшивается внутрь сборки и снаружи не читается). -->
+    <ItemGroup>
+      <None Remove="Languages\**\*.json" />
+      <Content Include="Languages\**\*.json"
+               CopyToOutputDirectory="PreserveNewest"
+               CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
     <ItemGroup>
       <ProjectReference Include="..\DoubleHop.Core\DoubleHop.Core.csproj" />
     </ItemGroup>

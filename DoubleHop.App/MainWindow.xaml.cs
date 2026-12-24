@@ -3,10 +3,14 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using DoubleHop.App.Localization;
 using DoubleHop.App.ViewModels;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Enums;
+using DoubleHop.Core.Localization;
 using DoubleHop.Core.Storage;
 using Microsoft.Win32;
 
@@ -32,17 +36,23 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DataContext = new MainViewModel();
+
+        // Хранилище одно на процесс: язык из него прочитан в App.OnStartup, история — здесь.
+        DataContext = new MainViewModel(App.Store);
 
         // Всё, что идёт после разделителя, — история рабочих элементов.
         _recentAnchor = FileMenu.Items.IndexOf(RecentSeparator) + 1;
+
+        Localizer.LanguageChanged += OnLanguageChanged;
+        RefreshLanguageButton();
     }
 
     private MainViewModel ViewModel => (MainViewModel)DataContext;
 
-    /// <summary>Закрытие окна останавливает фоновый опрос узлов.</summary>
+    /// <summary>Закрытие окна останавливает фоновый опрос узлов и снимает подписку на язык.</summary>
     protected override void OnClosed(EventArgs e)
     {
+        Localizer.LanguageChanged -= OnLanguageChanged;
         ViewModel.Dispose();
         base.OnClosed(e);
     }
@@ -178,6 +188,144 @@ public partial class MainWindow : Window
         var window = new PipeWindow(ViewModel.ProjectViewModel) { Owner = this };
 
         window.Show();
+    }
+
+    #endregion
+
+    #region Язык
+
+    /// <summary>
+    /// Клик по флагу: список всех загруженных языков, текущий отмечен.
+    /// </summary>
+    /// <remarks>
+    /// Список, а не переключение «по кругу»: языков может быть сколько угодно, и при трёх
+    /// и более клик наугад перестаёт работать. Пункты строятся из
+    /// <see cref="Localizer.Available"/>, поэтому новый <c>de.json</c> в папке <c>Languages</c>
+    /// появляется здесь сам, без правки кода.
+    /// </remarks>
+    private void OnLanguageButtonClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = LanguageButton,
+            Placement = PlacementMode.Bottom,
+        };
+
+        foreach (var language in Localizer.Available)
+        {
+            var item = new MenuItem
+            {
+                Header = BuildLanguageHeader(language),
+                Tag = language.Code,
+                IsCheckable = true,
+                IsChecked = string.Equals(language.Code, Localizer.Current.Code, StringComparison.OrdinalIgnoreCase),
+            };
+
+            item.Click += OnLanguageItemClick;
+            menu.Items.Add(item);
+        }
+
+        if (menu.Items.Count == 0)
+            menu.Items.Add(new MenuItem { Header = Localizer.T("Language.None"), IsEnabled = false });
+
+        LanguageButton.ContextMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Строка списка: флаг 16×16 и самоназвание языка (<c>English</c>, <c>Русский</c>).</summary>
+    private static StackPanel BuildLanguageHeader(LanguageInfo language)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+
+        var slot = new Border
+        {
+            Width = 16,
+            Height = 16,
+            CornerRadius = new CornerRadius(2),
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            ClipToBounds = true,
+        };
+
+        // Флаг хранится 32×32, а показывается в слоте 16×16: HighQuality нужен, иначе
+        // на масштабе 150–200 % уменьшенная картинка мылится.
+        RenderOptions.SetBitmapScalingMode(slot, BitmapScalingMode.HighQuality);
+
+        if (FlagImage.FromDataUri(language.FlagDataUri) is { } image)
+        {
+            slot.Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+        }
+        else
+        {
+            slot.Background = LanguageLettersFallbackBackground();
+            slot.Child = new TextBlock
+            {
+                Text = ShortCode(language.Code),
+                FontSize = 8,
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+        }
+
+        row.Children.Add(slot);
+        row.Children.Add(new TextBlock
+        {
+            Text = language.Name,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        return row;
+    }
+
+    /// <summary>Выбор языка: применяется сразу ко всем окнам, затем сохраняется на будущий запуск.</summary>
+    private void OnLanguageItemClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: string code } && Localizer.SetLanguage(code))
+            ViewModel.RememberLanguage(code);
+    }
+
+    /// <summary>
+    /// Флаг на кнопке: картинка из файла языка, а если её нет или она битая — буквы кода.
+    /// </summary>
+    private void RefreshLanguageButton()
+    {
+        var language = Localizer.Current;
+        RenderOptions.SetBitmapScalingMode(LanguageFlag, BitmapScalingMode.HighQuality);
+
+        if (FlagImage.FromDataUri(language.FlagDataUri) is { } image)
+        {
+            LanguageFlag.Background = new ImageBrush(image) { Stretch = Stretch.UniformToFill };
+            LanguageLetters.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        LanguageFlag.Background = LanguageLettersFallbackBackground();
+        LanguageLetters.Text = ShortCode(language.Code);
+        LanguageLetters.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Фон заглушки: нейтральная плашка вместо флага.</summary>
+    private static Brush LanguageLettersFallbackBackground() =>
+        new SolidColorBrush(Color.FromRgb(0x3A, 0x40, 0x4B));
+
+    /// <summary>Две буквы кода для заглушки: <c>ru</c> → <c>RU</c>.</summary>
+    private static string ShortCode(string code) =>
+        code.Length <= 2 ? code.ToUpperInvariant() : code[..2].ToUpperInvariant();
+
+    /// <summary>
+    /// Смена языка: подписи в разметке обновляет сам <see cref="Loc"/>, здесь — только флаг.
+    /// </summary>
+    /// <remarks>
+    /// Флаг не привязан к разметке: он приходит картинкой из файла языка, а не строкой перевода.
+    /// Уведомление может прийти из фонового потока, поэтому обновление маршалится в диспетчер.
+    /// </remarks>
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        if (Dispatcher.CheckAccess())
+            RefreshLanguageButton();
+        else
+            Dispatcher.Invoke(RefreshLanguageButton);
     }
 
     #endregion

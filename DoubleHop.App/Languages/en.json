@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "code": "en",
+  "name": "English",
+  "flag": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAEGSURBVFhH7ZbBEcIgEEU/W4GWoAXoMTWZgqxJj2nAFtKBeMgsQzbAMgTkkn9igMl7s8sEzOt0swAwzBM4dB3dmPP9PN34fb6v1jgl3yA5AbGxVkJwACDfupVEDD7M01KBlhIpOPwWtJDQ4ABA/mGpKZEFv45LBXIkSpOCw29BCwkNDl9ALuyVyIFDCiAhUZoUHACMtdbKSS2xipQIbyrw73QXMHwZ9Ur3ChwCh8DxI+ouYMzlsWlB6DGRczuG9miX0aYCIfieaC+rlUAMXnK4QtVAQMIJ1IRzciRITtSCczQJyoGHDo+W2MtKSrgW1IRzciRITtSCczQJagnnpCRcC1rBOTGJH86Fx8jxN07bAAAAAElFTkSuQmCC",
+  "pluralRule": "one-other",
+  "strings": {
+    "Language.Tooltip": "Interface language",
+    "Language.None": "No language files found"
+  }
+}
