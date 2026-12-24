@@ -1,7 +1,7 @@
 using System;
 using System.Reflection;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
 
 namespace DoubleHop.Tests;
 

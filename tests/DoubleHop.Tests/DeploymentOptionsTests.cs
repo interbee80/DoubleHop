@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DoubleHop.Core2.Deployment;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Steps;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
+using DoubleHop.Core.Deployment;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Steps;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
 
 namespace DoubleHop.Tests;
 
@@ -14,7 +14,7 @@ namespace DoubleHop.Tests;
 /// </summary>
 /// <remarks>
 /// Здесь же закреплено, что модель больше не показывает диалогов: «можно ли удалить» решается
-/// в Core2, а окно с вопросом — в приложении.
+/// в Core, а окно с вопросом — в приложении.
 /// </remarks>
 public class DeploymentOptionsTests
 {

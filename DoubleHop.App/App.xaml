@@ -1,0 +1,66 @@
+<Application x:Class="DoubleHop.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             xmlns:converters="clr-namespace:DoubleHop.App.WpfConverters"
+             xmlns:wpfValidation="clr-namespace:DoubleHop.App.WpfValidation"
+             xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Theme.xaml — единственный источник цветов; Styles.xaml — только шаблоны -->
+                <ResourceDictionary Source="Themes/Theme.xaml"/>
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            
+            <converters:EnumMemberConverter x:Key="EnumMemberConverter"/>
+            <converters:EnumEqualsConverter x:Key="EnumEqualsConverter"/>
+            <converters:EnumEqualsToVisibilityConverter x:Key="EnumEqualsToVisibilityConverter"/>
+            <converters:HealthStateColorConverter x:Key="HealthStateColorConverter"/>
+            <converters:LatencyTextConverter x:Key="LatencyTextConverter"/>
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+            <converters:InverseBoolConverter x:Key="InverseBoolConverter"/>
+            <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
+            <converters:NetworkAddressConverter x:Key="NetworkAddressConverter"/>
+            <converters:DisplayNameConverter x:Key="PropertyNameConverter"/>
+            <converters:DescriptionConverter x:Key="DescriptionConverter"/>
+            <!-- Описание типа модели: карточка в схеме показывает его подсказкой -->
+            <converters:TypeDescriptionConverter x:Key="TypeDescriptionConverter"/>
+            <!-- Текст ошибки шага: дерево вложенных исключений и стек-трейсы -->
+            <converters:ExceptionConverter x:Key="ExceptionConverter"/>
+            <converters:NullToCollapsedConverter x:Key="NullToCollapsedConverter"/>
+            <converters:NullToVisibleConverter x:Key="NullToVisibleConverter"/>
+            
+            <wpfValidation:Base64ValidationRule x:Key="Base64ValidationRule"/>
+
+            <!-- Числовые настройки: границы совпадают с тем, что имеет смысл для опроса узлов -->
+            <wpfValidation:NumberRangeValidationRule x:Key="PingIntervalRule"
+                                                     Minimum="1" Maximum="3600"
+                                                     Message="Интервал — от 1 до 3600 с"/>
+            <wpfValidation:NumberRangeValidationRule x:Key="PingTimeoutRule"
+                                                     Minimum="0.1" Maximum="60"
+                                                     Message="Таймаут — от 0,1 до 60 с"/>
+            <wpfValidation:NumberRangeValidationRule x:Key="PingDegradedRule"
+                                                     Minimum="0" Maximum="10000"
+                                                     Message="Порог — от 0 до 10000 мс"/>
+            
+            <ObjectDataProvider x:Key="ProtocolTypeValues"
+                                MethodName="GetValues"
+                                ObjectType="{x:Type sys:Enum}">
+                <ObjectDataProvider.MethodParameters>
+                    <x:Type TypeName="enums:ProtocolType"/>
+                </ObjectDataProvider.MethodParameters>
+            </ObjectDataProvider>
+            
+            <ObjectDataProvider x:Key="SshAuthMethodValues"
+                                MethodName="GetValues"
+                                ObjectType="{x:Type sys:Enum}">
+                <ObjectDataProvider.MethodParameters>
+                    <x:Type TypeName="enums:SshAuthMethod"/>
+                </ObjectDataProvider.MethodParameters>
+            </ObjectDataProvider>
+            
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

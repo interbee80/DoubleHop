@@ -1,0 +1,72 @@
+<UserControl x:Class="DoubleHop.App.Controls.Edit.TgWebProxyProtocolPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+             xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
+             xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DataContext="{d:DesignInstance Type=services:TgWebProxyServiceViewModels, IsDesignTimeCreatable=True}">
+    <!-- Форма свойств Telegram WebProxy: строка = контрол строки по типу свойства.
+         Подпись, подсказка и биндинг строятся внутри строки от DataContext по имени свойства,
+         поэтому имя в Property должно совпадать с именем свойства модели.
+         Порядок строк повторяет порядок свойств в TgWebProxyServiceViewModels. -->
+    <StackPanel Orientation="Vertical">
+        
+        <!-- Маршрут: одно место связки принимает и туннель, и VPS — вид маршрута
+             задаёт тип брошенной карточки. -->
+        <property:ClassPropertyControl Property="ServiceRoute" AcceptsServiceRoute="True"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            
+            <property:TextPropertyControl Grid.Row="0" Grid.Column="0" Property="Hostname"/>
+            <property:TextPropertyControl Grid.Row="0" Grid.Column="1" Property="Workers"/>
+            
+            <!-- Порты входного узла нужны только в туннеле: в прямом режиме контейнер слушает
+                 443 и 80 прямо на узле, а эти значения сохраняются на случай возврата в туннель.
+                 Строка схлопывается целиком — высота у неё Auto. -->
+            <property:TextPropertyControl Grid.Row="1" Grid.Column="0" Property="PublicPort"
+                                          Visibility="{Binding IsDirect,
+                                              Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+            <property:TextPropertyControl Grid.Row="1" Grid.Column="1" Property="HttpPort"
+                                          Visibility="{Binding IsDirect,
+                                              Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+            <!-- Порты «на B» — тоже только для туннеля: в прямом режиме их задаёт Caddy
+                 внутри контейнера (443 и 80), и менять там нечего. -->
+            <property:TextPropertyControl Grid.Row="2" Grid.Column="0" Property="TargetPort"
+                                          Visibility="{Binding IsDirect,
+                                              Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+            <property:TextPropertyControl Grid.Row="2" Grid.Column="1" Property="HttpTargetPort"
+                                          Visibility="{Binding IsDirect,
+                                              Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+           
+        </Grid>
+
+        <!-- В прямом режиме портов не видно, поэтому говорим словами, на чём стоит сервис:
+             иначе пустое место в форме читается как «настройка потерялась». -->
+        <TextBlock Style="{StaticResource DirectRouteRow}" TextTrimming="CharacterEllipsis"
+                   Text="Прямой режим: контейнер слушает 443 (HTTPS) и 80 (проверка домена) на узле"/>
+        
+        <property:TextPropertyControl Property="Secret" 
+                                      ActionToolTip="Пересоздать секрет"
+                                      ActionCommand="{Binding GenerateServerKey}"
+                                      ActionContent="{StaticResource WandGeometry}"/>
+
+        <property:EnumPropertyControl Property="CarrierMode"/>
+
+        <property:TextPropertyControl Property="AcmeEmail"/>
+
+    </StackPanel>
+</UserControl>

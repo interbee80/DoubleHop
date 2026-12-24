@@ -27,7 +27,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\DoubleHop.Core2\DoubleHop.Core2.csproj"/>
+        <ProjectReference Include="..\..\DoubleHop.Core\DoubleHop.Core.csproj" />
     </ItemGroup>
 
 </Project>

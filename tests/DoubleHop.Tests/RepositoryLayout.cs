@@ -17,7 +17,7 @@ public static class RepositoryLayout
     public static string Root { get; } = FindRoot();
 
     /// <summary>Каталог с XAML-контролами приложения.</summary>
-    public static string Controls => Path.Combine(Root, "DoubleHop.App2", "Controls");
+    public static string Controls => Path.Combine(Root, "DoubleHop.App", "Controls");
 
     private static string FindRoot()
     {

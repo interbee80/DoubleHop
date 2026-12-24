@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
-using DoubleHop.Core2.Deployment.Awg;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Steps;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Ssh;
+using DoubleHop.Core.Deployment.Awg;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Steps;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Ssh;
 
 namespace DoubleHop.Tests;
 

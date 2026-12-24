@@ -1,0 +1,20 @@
+<UserControl x:Class="DoubleHop.App.Controls.Share.ShareControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:sharing="clr-namespace:DoubleHop.Core.Models.Sharing;assembly=DoubleHop.Core"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=sharing:ConfigShare, IsDesignTimeCreatable=True}">
+    <!-- Один вариант шаринга. Что именно показать — решает шаблон по виду данных
+         (Themes/ShareControlsTemplates.xaml), здесь только общая рамка и команды. -->
+    <UserControl.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Copy" Executed="OnCopy" CanExecute="OnCanCopy"/>
+        <CommandBinding Command="ApplicationCommands.Save" Executed="OnSave" CanExecute="OnCanSave"/>
+        <CommandBinding Command="ApplicationCommands.Open" Executed="OnOpen" CanExecute="OnCanOpen"/>
+    </UserControl.CommandBindings>
+
+    <Border Style="{StaticResource CardBorder}" Padding="12">
+        <ContentControl Content="{Binding}" Focusable="False"/>
+    </Border>
+</UserControl>

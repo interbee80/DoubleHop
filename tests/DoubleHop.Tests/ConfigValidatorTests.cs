@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DoubleHop.Core2.Deployment.Validation;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
+using DoubleHop.Core.Deployment.Validation;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
 
 namespace DoubleHop.Tests;
 

@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Models.Sharing;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Models.Sharing;
 
 namespace DoubleHop.Tests;
 

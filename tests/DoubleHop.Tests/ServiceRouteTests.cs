@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DoubleHop.Core2.Deployment;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Steps;
-using DoubleHop.Core2.Deployment.Validation;
-using DoubleHop.Core2.Enums;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Serialization;
-using DoubleHop.Core2.Services;
+using DoubleHop.Core.Deployment;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Steps;
+using DoubleHop.Core.Deployment.Validation;
+using DoubleHop.Core.Enums;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Serialization;
+using DoubleHop.Core.Services;
 
 namespace DoubleHop.Tests;
 

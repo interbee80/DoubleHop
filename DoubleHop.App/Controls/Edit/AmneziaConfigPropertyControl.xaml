@@ -1,0 +1,51 @@
+<UserControl x:Class="DoubleHop.App.Controls.Edit.AmneziaConfigPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
+             xmlns:controls="clr-namespace:DoubleHop.App.Controls"
+             xmlns:models="clr-namespace:DoubleHop.Core.Models;assembly=DoubleHop.Core"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DataContext="{d:DesignInstance Type=models:AmneziaConfigViewModels, IsDesignTimeCreatable=True}">
+    <StackPanel Orientation="Vertical">
+        <property:TextPropertyControl Property="Interface"/>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <property:TextPropertyControl Grid.Row="0" Grid.Column="0" Property="Mtu"/>
+            <property:TextPropertyControl Grid.Row="0" Grid.Column="1" Property="Jc"/>
+            <property:TextPropertyControl Grid.Row="1" Grid.Column="0" Property="Jmin"/>
+            <property:TextPropertyControl Grid.Row="1" Grid.Column="1" Property="Jmax"/>
+        </Grid>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+        
+        <property:TextPropertyControl Grid.Row="0" Grid.Column="0" Property="S1"/>
+        <property:TextPropertyControl Grid.Row="0" Grid.Column="1" Property="S2"/>
+        <property:TextPropertyControl Grid.Row="0" Grid.Column="2" Property="S3"/>
+        <property:TextPropertyControl Grid.Row="0" Grid.Column="3" Property="S4"/>
+        <property:TextPropertyControl Grid.Row="1" Grid.Column="0" Property="H1"/>
+        <property:TextPropertyControl Grid.Row="1" Grid.Column="1" Property="H2"/>
+        <property:TextPropertyControl Grid.Row="1" Grid.Column="2" Property="H3"/>
+        <property:TextPropertyControl Grid.Row="1" Grid.Column="3" Property="H4"/>
+        </Grid>
+        
+    </StackPanel>
+</UserControl>

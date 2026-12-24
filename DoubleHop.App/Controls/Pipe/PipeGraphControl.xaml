@@ -1,0 +1,39 @@
+<UserControl x:Class="DoubleHop.App.Controls.Pipe.PipeGraphControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:controls="clr-namespace:DoubleHop.App.Controls"
+             mc:Ignorable="d"
+             d:DesignHeight="300" d:DesignWidth="600">
+    <!-- Граф пайпа: колонки по уровням (чем дальше от старта, тем правее), связи — тот же
+         слой, что и на схеме протоколов, поэтому пунктиры бегут так же.
+         ScrollViewer снаружи: граф может быть шире окна, а слой связей лежит в той же
+         сетке, что карточки, и потому прокручивается вместе с ними.
+
+         Выравнивание влево-вверх у сетки и полотна обязательно: координаты карточек и линий
+         общие. Если отцентрировать полотно в ячейке (а элемент с явными Width/Height при
+         выравнивании Stretch именно центрируется), карточки съедут относительно линий.
+         Слой связей наоборот выравнивается Stretch: своего желаемого размера у него нет,
+         размер ему даёт ячейка. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                  VerticalScrollBarVisibility="Auto"
+                  CanContentScroll="False"
+                  Focusable="False">
+        <Grid x:Name="Host"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Top"
+              MinWidth="240"
+              MinHeight="120">
+            <!-- Связи под карточками: линии уходят под них и не перекрывают текст -->
+            <controls:LinkLayer x:Name="Links"
+                                LinkBrush="{DynamicResource EdgeBrush}"
+                                ActiveLinkBrush="{DynamicResource AccentBrush}"/>
+
+            <!-- Карточки шагов раскладываются кодом: позиции зависят от уровня шага -->
+            <Canvas x:Name="Surface"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"/>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

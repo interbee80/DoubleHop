@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
-using DoubleHop.Core2.Heplers;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Security;
+using DoubleHop.Core.Heplers;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Security;
 
 namespace DoubleHop.Tests;
 

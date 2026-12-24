@@ -4,13 +4,13 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using DoubleHop.Core2.Deployment.Exceptions;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Ssh;
-using DoubleHop.Core2.Deployment.Steps;
-using DoubleHop.Core2.Deployment.Telegram;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Ssh;
+using DoubleHop.Core.Deployment.Exceptions;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Ssh;
+using DoubleHop.Core.Deployment.Steps;
+using DoubleHop.Core.Deployment.Telegram;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Ssh;
 
 namespace DoubleHop.Tests;
 

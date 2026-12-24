@@ -1,0 +1,84 @@
+<Window x:Class="DoubleHop.App.PipeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:pipe="clr-namespace:DoubleHop.App.Controls.Pipe"
+        xmlns:viewModels="clr-namespace:DoubleHop.App.ViewModels"
+        mc:Ignorable="d"
+        Title="Выполнение пайпа"
+        Width="1140"
+        Height="720"
+        MinWidth="560"
+        MinHeight="380"
+        Background="{StaticResource WindowBrush}"
+        WindowStartupLocation="CenterOwner"
+        d:DataContext="{d:DesignInstance Type=viewModels:PipeRunViewModel, IsDesignTimeCreatable=False}">
+    <!-- Окно выполнения пайпа: тот же визуальный язык, что у схемы и свойств,
+         а каждый шаг — карточка PipeControl с полосой статуса. -->
+    <Border Style="{StaticResource CardBorder}" Margin="14" Padding="16">
+        <DockPanel>
+            <!-- Заголовок и кнопки -->
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="ПОДГОТОВКА УЗЛОВ" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="{Binding Header, Mode=OneWay}" Style="{StaticResource Caption}"
+                           Margin="0,0,0,8"/>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <Button Content="Запустить" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding StartCommand}" Padding="16,7" MinWidth="120"/>
+                    <Button Content="Остановить" Style="{StaticResource GhostButton}"
+                            Command="{Binding StopCommand}" Padding="16,7" MinWidth="120"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Итог прогона -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="10,7" Margin="0,10,0,0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource PipeCardBorder}"/>
+                    <TextBlock Text="{Binding Summary, Mode=OneWay}" TextWrapping="Wrap"
+                               Foreground="{StaticResource TextMutedBrush}" FontSize="11.5"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Падение прогона: по строке на каждый шаг, который не дошёл до успеха.
+                 Счётчиков внизу мало — чтобы понять, что чинить, нужны причины. -->
+            <Border DockPanel.Dock="Bottom"
+                    Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource DangerBrush}" BorderThickness="1"
+                    CornerRadius="6" Padding="10,8" Margin="0,10,0,0"
+                    Visibility="{Binding HasFailure, Mode=OneWay,
+                        Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel>
+                    <TextBlock Text="ПАЙП НЕ ЗАВЕРШЁН" Style="{StaticResource SectionTitle}"
+                               Foreground="{StaticResource DangerBrush}" Margin="0,0,0,4"/>
+                    <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <!-- TextBox вместо TextBlock: причины падения нужно мочь выделить
+                             и скопировать целиком, а не переписывать глазами с экрана.
+                             Стиль обычного поля ввода снят — это вывод, а не ввод. -->
+                        <TextBox Text="{Binding FailureText, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 IsReadOnlyCaretVisible="True"
+                                 TextWrapping="Wrap"
+                                 AcceptsReturn="True"
+                                 VerticalContentAlignment="Top"
+                                 HorizontalScrollBarVisibility="Disabled"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 Margin="0"
+                                 FontSize="11"
+                                 FontFamily="Cascadia Mono, Consolas, Courier New"
+                                 Foreground="{StaticResource TextMutedBrush}"/>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <!-- Граф пайпа: колонки по уровням от старта, связи анимированы как на схеме -->
+            <pipe:PipeGraphControl Steps="{Binding Steps, Mode=OneWay}"/>
+        </DockPanel>
+    </Border>
+</Window>

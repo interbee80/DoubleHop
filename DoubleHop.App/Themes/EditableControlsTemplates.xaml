@@ -1,0 +1,49 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+                    xmlns:models="clr-namespace:DoubleHop.Core.Models;assembly=DoubleHop.Core"
+                    xmlns:controls="clr-namespace:DoubleHop.App.Controls"
+                    xmlns:edit="clr-namespace:DoubleHop.App.Controls.Edit">
+  
+    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="Background">
+            <Setter.Value>
+                <!-- тот же цвет, что и был у стандартного TextBox, только альфа кисти 0.45 -->
+                <SolidColorBrush Color="{StaticResource ColorSurface}"
+                                 Opacity="0.7"/>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    
+    <!-- Сервисы: каждому типу — своя форма свойств (строка = контрол по типу свойства) -->
+    <DataTemplate DataType="{x:Type services:AmneziaAwgServiceViewModels}">
+        <edit:AmneziaProtocolPropertyControl/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type services:MtProtoServiceViewModels}">
+        <edit:MtProtoProtocolPropertyControl/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type services:Sock5ServiceViewModels}">
+        <edit:Sock5ProtocolPropertyControl/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type services:TgWebProxyServiceViewModels}">
+        <edit:TgWebProxyProtocolPropertyControl/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type services:VlessProxyServiceViewModels}">
+        <edit:VlessProxyProtocolPropertyControl/>
+    </DataTemplate>
+    
+    <!-- Туннель -->
+    <DataTemplate DataType="{x:Type models:TunnelViewModels}">
+        <edit:TunnelPropertyControl/>
+    </DataTemplate>
+    
+    <!-- VPS -->
+    <DataTemplate DataType="{x:Type models:VpsViewModels}">
+        <edit:VpsPropertyControl/>
+    </DataTemplate>
+    
+    <!-- Peer -->
+    <DataTemplate DataType="{x:Type models:PeerViewModels}">
+        <edit:PeerPropertyControl/>
+    </DataTemplate>
+</ResourceDictionary>

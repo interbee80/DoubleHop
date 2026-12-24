@@ -1,0 +1,205 @@
+<Window x:Class="DoubleHop.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:viewModels="clr-namespace:DoubleHop.App.ViewModels"
+        xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
+        xmlns:controls="clr-namespace:DoubleHop.App.Controls"
+        xmlns:local="clr-namespace:DoubleHop.App"
+        Title="DoubleHop — VPS_DOUBLE_HOP" Height="860" Width="1480"
+        MinHeight="620" MinWidth="1180"
+        Background="{StaticResource WindowBrush}"
+        WindowStartupLocation="CenterScreen"
+        mc:Ignorable="d"
+        d:DesignWidth="420"
+        d:DataContext="{d:DesignInstance Type=viewModels:MainViewModel, IsDesignTimeCreatable=True}">
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static local:MainWindow.SaveProjectCommand}" Executed="OnSaveProjectExecuted"/>
+        <CommandBinding Command="{x:Static local:MainWindow.SaveProjectAsCommand}" Executed="OnSaveProjectAsExecuted"/>
+        <CommandBinding Command="{x:Static local:MainWindow.OpenProjectCommand}" Executed="OnOpenProjectExecuted"/>
+    </Window.CommandBindings>
+
+    <Window.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{x:Static local:MainWindow.SaveProjectCommand}"/>
+        <KeyBinding Key="S" Modifiers="Control+Shift" Command="{x:Static local:MainWindow.SaveProjectAsCommand}"/>
+        <KeyBinding Key="O" Modifiers="Control" Command="{x:Static local:MainWindow.OpenProjectCommand}"/>
+    </Window.InputBindings>
+
+    <DockPanel>
+        <!-- ================= глобальное меню ================= -->
+        <Menu DockPanel.Dock="Top" Style="{StaticResource AppMenu}">
+            <MenuItem x:Name="FileMenu" Header="Файл" Style="{StaticResource MenuBarItem}"
+                      SubmenuOpened="OnFileMenuOpened">
+                <MenuItem Header="Сохранить" InputGestureText="Ctrl+S"
+                          Command="{x:Static local:MainWindow.SaveProjectCommand}"/>
+                <MenuItem Header="Сохранить как…" InputGestureText="Ctrl+Shift+S"
+                          Command="{x:Static local:MainWindow.SaveProjectAsCommand}"/>
+                <MenuItem Header="Загрузить…" InputGestureText="Ctrl+O"
+                          Command="{x:Static local:MainWindow.OpenProjectCommand}"/>
+                <Separator/>
+                <!-- Глобальные настройки (ConfigModel). Пункт стоит выше разделителя
+                     истории намеренно: всё, что ниже него, code-behind пересобирает
+                     при каждом открытии меню «Недавние». -->
+                <MenuItem Header="Настройки…" Click="OnSettingsClick"/>
+                <!-- Ниже этого разделителя code-behind дорисовывает «Недавние» -->
+                <Separator x:Name="RecentSeparator"/>
+                <MenuItem x:Name="RecentPlaceholder" Header="Недавних элементов нет" IsEnabled="False"/>
+            </MenuItem>
+
+            <MenuItem Header="Добавить" Style="{StaticResource MenuBarItem}">
+                <MenuItem Header="VPS" Tag="{x:Static enums:ProtocolType.Vps}" Click="OnAddNodeClick"/>
+                <MenuItem Header="Туннель" Tag="{x:Static enums:ProtocolType.Tunnel}" Click="OnAddNodeClick"/>
+                <Separator/>
+                <MenuItem Header="AmneziaWG" Tag="{x:Static enums:ProtocolType.AmneziaWg}" Click="OnAddNodeClick"/>
+                <MenuItem Header="MTProto" Tag="{x:Static enums:ProtocolType.MtProto}" Click="OnAddNodeClick"/>
+                <MenuItem Header="Socks5" Tag="{x:Static enums:ProtocolType.Sock5}" Click="OnAddNodeClick"/>
+                <MenuItem Header="Telegram WebProxy" Tag="{x:Static enums:ProtocolType.WebProxy}" Click="OnAddNodeClick"/>
+                <MenuItem Header="VLESS" Tag="{x:Static enums:ProtocolType.VLess}" Click="OnAddNodeClick"/>
+            </MenuItem>
+
+            <!-- Паип разворачивания: пока только проверки, дальше сюда же придут
+                 установка docker, туннель и файрвол. -->
+            <MenuItem Header="Пайп" Style="{StaticResource MenuBarItem}">
+                <MenuItem Header="Подготовка узлов…" Click="OnPipeCheckClick"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ================= панель инструментов ================= -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,0,0,1" Padding="16,10">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Border Width="26" Height="26" CornerRadius="7" Background="{StaticResource PrimaryBrush}" Margin="0,0,10,0">
+                        <TextBlock Text="DH" FontSize="11" FontWeight="Bold" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="DOUBLE_HOP" FontWeight="SemiBold" FontSize="14"/>
+                        <TextBlock Text="{Binding SubTitleLine}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                    </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= статус-бар ================= -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,1,0,0" Padding="16,6">
+            <DockPanel>
+                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource TextMutedBrush}" FontSize="11"/>
+                <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="11"
+                           Foreground="{StaticResource TextDimBrush}">
+                    <Run Text="{Binding EnvironmentInfo, Mode=OneWay}"/>
+                    <Run Text="  ·  "/>
+                    <Run Text="{Binding StorePath, Mode=OneWay}"/>
+                </TextBlock>
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="450"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ================= левая колонка ================= -->
+            <Border Grid.Column="0" Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" DockPanel.Dock="Top" Text="СХЕМА" Style="{StaticResource SectionTitle}"/>
+                    <!-- Вид списка задан стилем в Themes/Styles.xaml: без рамки вокруг списка
+                         и без прямоугольника фокуса у строки — выбранный узел подсвечивает
+                         сама карточка (IsSelected). -->
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding ProjectViewModel.AllNodes}"
+                             SelectedItem="{Binding SelectedProtocol}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <!-- Выбор карточки берём у строки списка: так подсветка узла
+                                     и SelectedProtocol в модели — один и тот же выбор. -->
+                                <controls:ReadProtocolControl
+                                    IsSelected="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <!-- ================= центр: карта + журнал ================= -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="4"/>
+                    <RowDefinition Height="210"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Margin="12,12,12,8" CornerRadius="12"
+                        Background="{StaticResource WindowBrush}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
+                    <!-- Полотно схемы: все узлы проекта карточками ReadProtocolControl,
+                         положение — Position модели (правая кнопка мыши двигает карточку).
+                         SelectedItem — тот же SelectedProtocol, что и у списка слева:
+                         выбор сквозной, клик по карточке меняет выбранный узел. -->
+                    <controls:NodeCanvas ItemsSource="{Binding ProjectViewModel.AllNodes}"
+                                         SelectedItem="{Binding SelectedProtocol, Mode=TwoWay}"
+                                         Margin="8"/>
+                </Border>
+
+                <GridSplitter Grid.Row="1" Height="4" HorizontalAlignment="Stretch"
+                              Background="{StaticResource EdgeBrush}"/>
+
+                <Border Grid.Row="2" Margin="12,8,12,12" CornerRadius="12" Background="{StaticResource PanelBrush}"
+                        BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
+                    <DockPanel Margin="10,8">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <TextBlock Text="ЖУРНАЛ" Style="{StaticResource SectionTitle}" Margin="0"/>
+                            <Button Content="Очистить" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                    Padding="8,3" FontSize="11" />
+                        </DockPanel>
+                        <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Log}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate >
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                            <TextBlock Text="{Binding LevelGlyph}" FontWeight="Bold" Width="14"
+                                                       Foreground="{Binding Level, Converter={StaticResource LogBrush}}"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Header}" FontSize="11"
+                                                           FontFamily="Cascadia Mono, Consolas, Courier New"
+                                                           Foreground="{Binding Level, Converter={StaticResource LogBrush}}"/>
+                                                <TextBlock Text="{Binding Text}" FontSize="11.5" TextWrapping="Wrap"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           FontFamily="Cascadia Mono, Consolas, Courier New"
+                                                           Margin="0,1,0,0"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- ================= правая колонка: свойства выбранного ================= -->
+            <Border Grid.Column="2" Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
+                <ScrollViewer>
+                    <controls:EditProtocolControl
+                        DataContext="{Binding SelectedProtocol}"
+                        Visibility="{Binding Converter={StaticResource NullToCollapsedConverter}}"/>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </DockPanel>
+
+</Window>
