@@ -1,0 +1,14 @@
+.idea/
+.claude/
+.vs/
+
+bin/
+obj/
+
+nuget-local/
+artifact/
+
+*.user
+*.suo
+*.DotSettings.user
+nuget.config
