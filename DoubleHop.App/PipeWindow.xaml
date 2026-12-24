@@ -5,8 +5,9 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:pipe="clr-namespace:DoubleHop.App.Controls.Pipe"
         xmlns:viewModels="clr-namespace:DoubleHop.App.ViewModels"
+        xmlns:loc="clr-namespace:DoubleHop.App.Localization"
         mc:Ignorable="d"
-        Title="Выполнение пайпа"
+        Title="{loc:Tr Pipe.Title}"
         Width="1140"
         Height="720"
         MinWidth="560"
@@ -20,14 +21,14 @@
         <DockPanel>
             <!-- Заголовок и кнопки -->
             <StackPanel DockPanel.Dock="Top">
-                <TextBlock Text="ПОДГОТОВКА УЗЛОВ" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="{loc:Tr Pipe.Section.Preparation}" Style="{StaticResource SectionTitle}"/>
                 <TextBlock Text="{Binding Header, Mode=OneWay}" Style="{StaticResource Caption}"
                            Margin="0,0,0,8"/>
 
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                    <Button Content="Запустить" Style="{StaticResource PrimaryButton}"
+                    <Button Content="{loc:Tr Pipe.Button.Start}" Style="{StaticResource PrimaryButton}"
                             Command="{Binding StartCommand}" Padding="16,7" MinWidth="120"/>
-                    <Button Content="Остановить" Style="{StaticResource GhostButton}"
+                    <Button Content="{loc:Tr Pipe.Button.Stop}" Style="{StaticResource GhostButton}"
                             Command="{Binding StopCommand}" Padding="16,7" MinWidth="120"/>
                 </StackPanel>
             </StackPanel>
@@ -52,7 +53,7 @@
                     Visibility="{Binding HasFailure, Mode=OneWay,
                         Converter={StaticResource BoolToVisibilityConverter}}">
                 <StackPanel>
-                    <TextBlock Text="ПАЙП НЕ ЗАВЕРШЁН" Style="{StaticResource SectionTitle}"
+                    <TextBlock Text="{loc:Tr Pipe.Section.Incomplete}" Style="{StaticResource SectionTitle}"
                                Foreground="{StaticResource DangerBrush}" Margin="0,0,0,4"/>
                     <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">

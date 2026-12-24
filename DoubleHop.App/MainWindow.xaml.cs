@@ -19,16 +19,21 @@ namespace DoubleHop.App;
 public partial class MainWindow : Window
 {
     /// <summary>«Сохранить» (Ctrl+S).</summary>
+    /// <remarks>
+    /// Текст команды берётся из файла языка один раз, при инициализации типа. В меню он не
+    /// показывается (заголовки пунктов заданы привязками <c>{loc:Tr}</c> и переживают смену
+    /// языка), поэтому «застывший» текст команды ни на что не влияет.
+    /// </remarks>
     public static readonly RoutedUICommand SaveProjectCommand =
-        new("Сохранить", nameof(SaveProjectCommand), typeof(MainWindow));
+        new(Localizer.T("Main.Command.Save"), nameof(SaveProjectCommand), typeof(MainWindow));
 
     /// <summary>«Сохранить как…» (Ctrl+Shift+S).</summary>
     public static readonly RoutedUICommand SaveProjectAsCommand =
-        new("Сохранить как", nameof(SaveProjectAsCommand), typeof(MainWindow));
+        new(Localizer.T("Main.Command.SaveAs"), nameof(SaveProjectAsCommand), typeof(MainWindow));
 
     /// <summary>«Загрузить…» (Ctrl+O).</summary>
     public static readonly RoutedUICommand OpenProjectCommand =
-        new("Загрузить", nameof(OpenProjectCommand), typeof(MainWindow));
+        new(Localizer.T("Main.Command.Open"), nameof(OpenProjectCommand), typeof(MainWindow));
 
     /// <summary>Индекс, с которого в меню «Файл» начинаются динамические «Недавние».</summary>
     private int _recentAnchor;
@@ -72,15 +77,15 @@ public partial class MainWindow : Window
             return;
 
         if (!ViewModel.SaveProject(path))
-            ShowError("Не удалось сохранить проект", ViewModel.StatusText);
+            ShowError(Localizer.T("Dialog.Project.SaveFailed"), ViewModel.StatusText);
     }
 
     private void OpenProject()
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Загрузить рабочий элемент",
-            Filter = "Проект DoubleHop (*.json)|*.json|Все файлы (*.*)|*.*",
+            Title = Localizer.T("Dialog.Project.Open.Title"),
+            Filter = Localizer.T("Dialog.Project.Filter"),
             InitialDirectory = EnsureProjectsDirectory(),
             CheckFileExists = true,
         };
@@ -92,15 +97,15 @@ public partial class MainWindow : Window
     private void LoadProject(string path)
     {
         if (!ViewModel.LoadProject(path))
-            ShowError("Не удалось загрузить проект", ViewModel.StatusText);
+            ShowError(Localizer.T("Dialog.Project.LoadFailed"), ViewModel.StatusText);
     }
 
     private string? AskSavePath()
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Сохранить рабочий элемент",
-            Filter = "Проект DoubleHop (*.json)|*.json|Все файлы (*.*)|*.*",
+            Title = Localizer.T("Dialog.Project.Save.Title"),
+            Filter = Localizer.T("Dialog.Project.Filter"),
             DefaultExt = ".json",
             AddExtension = true,
             InitialDirectory = EnsureProjectsDirectory(),
@@ -177,7 +182,7 @@ public partial class MainWindow : Window
         var window = new SettingsWindow(ViewModel.Config) { Owner = this };
 
         if (window.ShowDialog() == true)
-            ViewModel.StatusText = "настройки сохранены";
+            ViewModel.StatusText = Localizer.T("Main.Status.SettingsSaved");
     }
 
     /// <summary>«Пайп → Проверка узлов…»: подготовка узлов (SSH, docker) с показом графа.</summary>

@@ -28,6 +28,16 @@ public sealed class LanguageFilesTests
 
     private static readonly Regex Placeholder = new(@"\{([A-Za-z][A-Za-z0-9_]*)\}", RegexOptions.Compiled);
 
+    /// <summary>Суффиксы форм множественного числа: они зависят от языка и паритета не требуют.</summary>
+    private static readonly string[] PluralSuffixes = [".one", ".few", ".many", ".other"];
+
+    private static bool IsPluralForm(string key) =>
+        PluralSuffixes.Any(suffix => key.EndsWith(suffix, StringComparison.Ordinal));
+
+    /// <summary>Ключ без суффикса формы: <c>Peers.few</c> → <c>Peers</c>.</summary>
+    private static string BaseOf(string key) =>
+        IsPluralForm(key) ? key[..key.LastIndexOf('.')] : key;
+
     private static LanguageInfo Load(string code)
     {
         var path = Path.Combine(LanguagesDirectory, code + ".json");
@@ -106,19 +116,64 @@ public sealed class LanguageFilesTests
     }
 
     [Fact]
-    [Trait("Purpose", "Русский файл — полный: ни одного ключа, которого нет в эталоне (иначе он не переводится)")]
-    public void RussianHasNoKeysMissingFromEnglish()
+    [Trait("Purpose", "Русский файл — полный: у каждого английского ключа есть русский (иначе строка не переводится)")]
+    public void RussianCoversEveryEnglishKey()
+    {
+        var english = Load("en");
+        var russian = Load("ru");
+
+        var missing = english.Strings.Keys
+            .Where(key => !IsPluralForm(key) && !russian.TryGet(key, out _))
+            .OrderBy(key => key, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(missing.Length == 0,
+            "в ru.json не хватает ключей из en.json: " + string.Join(", ", missing));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Лишние ключи в переводе допустимы только как формы числа: опечатка в ключе не должна прятаться")]
+    public void RussianExtrasAreOnlyPluralForms()
     {
         var english = Load("en");
         var russian = Load("ru");
 
         var orphans = russian.Strings.Keys
-            .Where(key => !english.TryGet(key, out _))
+            .Where(key => !english.TryGet(key, out _) && !IsPluralForm(key))
             .OrderBy(key => key, StringComparer.Ordinal)
             .ToArray();
 
         Assert.True(orphans.Length == 0,
             "в ru.json есть ключи, которых нет в en.json: " + string.Join(", ", orphans));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Русское правило числа обеспечено формами: иначе получилось бы «1 пиров»")]
+    public void RussianPluralFormsAreComplete()
+    {
+        var english = Load("en");
+        var russian = Load("ru");
+
+        var bases = english.Strings.Keys
+            .Where(IsPluralForm)
+            .Select(BaseOf)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(key => key, StringComparer.Ordinal)
+            .ToArray();
+
+        var problems = new List<string>();
+
+        foreach (var baseKey in bases)
+        {
+            foreach (var form in new[] { "one", "few", "many", "other" })
+            {
+                if (!russian.TryGet($"{baseKey}.{form}", out _))
+                    problems.Add($"{baseKey}.{form}");
+            }
+        }
+
+        Assert.True(problems.Count == 0,
+            "в ru.json нет форм числа: " + string.Join(", ", problems));
     }
 
     [Fact]

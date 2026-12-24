@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Models.Sharing;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.ViewModels;
 
@@ -24,12 +25,12 @@ public sealed class ShareViewModel
     /// <summary>Варианты: файл конфига, ссылка, QR — в порядке, который задал сборщик.</summary>
     public IReadOnlyList<IShare> Shares { get; }
 
-    public string Header => $"ПОДЕЛИТЬСЯ: {Service.Title}";
+    public string Header => Localizer.F("Share.Header", ("service", Service.Title));
 
     /// <summary>Подсказка под заголовком: что делать с вариантами или почему их нет.</summary>
     public string Subtitle => Shares.Count > 0
         ? Describe()
-        : "Готовых вариантов нет: проверьте, что у сервиса заполнены клиенты (пиры), публичный адрес узла A и порт.";
+        : Localizer.T("Share.Empty");
 
     /// <summary>Что именно можно отдать — по строке на вид, без перечисления каждого клиента.</summary>
     private string Describe()
@@ -41,14 +42,14 @@ public sealed class ShareViewModel
         var codes = Shares.Count(share => share.Kind == ShareKind.QrCode);
 
         if (configs > 0)
-            parts.Add($"файлов конфигурации: {configs}");
+            parts.Add(Localizer.F("Share.Summary.Configs", ("count", configs)));
 
         if (links > 0)
-            parts.Add($"ссылок: {links}");
+            parts.Add(Localizer.F("Share.Summary.Links", ("count", links)));
 
         if (codes > 0)
-            parts.Add($"QR-кодов: {codes}");
+            parts.Add(Localizer.F("Share.Summary.QrCodes", ("count", codes)));
 
-        return string.Join(", ", parts) + ". Содержимое содержит приватные ключи — передавайте лично.";
+        return string.Join(", ", parts) + ". " + Localizer.T("Share.Summary.Warning");
     }
 }

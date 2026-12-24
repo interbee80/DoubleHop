@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
              xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
              xmlns:controls="clr-namespace:DoubleHop.App.Controls"
@@ -35,7 +36,7 @@
         <!-- PresharedKey необязателен: пустое значение — конфиг без PSK. Кнопка заполняет
              его случайным ключом, и он же уходит в клиентские конфиги. -->
         <property:TextPropertyControl Property="PresharedKey"
-                                      ActionToolTip="Сгенерировать PresharedKey"
+                                      ActionToolTip="{loc:Tr Control.Action.GeneratePreshared}"
                                       ActionCommand="{Binding GeneratePresharedKey}"
                                       ActionContent="{StaticResource WandGeometry}"/>
 
@@ -51,7 +52,7 @@
                     <Button DockPanel.Dock="Right"
                             Style="{StaticResource MiniIconButton}" 
                             Command="{Binding AddPeer}"
-                            ToolTip="Создать Peer"
+                            ToolTip="{loc:Tr Control.Action.CreatePeer}"
                             Content="{StaticResource AddIconGeometry}"/>
 
                     

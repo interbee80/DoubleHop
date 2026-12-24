@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Windows.Controls;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.WpfValidation;
 
@@ -10,8 +11,14 @@ namespace DoubleHop.App.WpfValidation;
 /// <remarks>
 /// <para>
 /// Границы и текст ошибки задаются в разметке на каждый ресурс отдельно
-/// (<c>Minimum</c>, <c>Maximum</c>, <c>Message</c>), поэтому одно правило годится
+/// (<c>Minimum</c>, <c>Maximum</c>, <c>MessageKey</c>), поэтому одно правило годится
 /// для всех числовых настроек.
+/// </para>
+/// <para>
+/// Правило не является <c>DependencyObject</c>, поэтому <c>{loc:Tr}</c> в него не положить:
+/// в разметке задаётся <see cref="MessageKey"/>, а перевод берётся в момент проверки.
+/// Уже показанный текст ошибки обновится при следующей проверке (обычно при следующем вводе) —
+/// это осознанное ограничение.
 /// </para>
 /// <para>
 /// Правило проверяет <b>сырое</b> значение шага <see cref="ValidationStep.RawProposedValue"/>
@@ -28,18 +35,35 @@ public sealed class NumberRangeValidationRule : ValidationRule
     /// <summary>Верхняя граница включительно.</summary>
     public double Maximum { get; set; } = double.MaxValue;
 
-    /// <summary>Что показать при ошибке; пусто — стандартный текст по границам.</summary>
+    /// <summary>Готовый текст ошибки; оставлен для совместимости, вместо него лучше <see cref="MessageKey"/>.</summary>
     public string? Message { get; set; }
+
+    /// <summary>Ключ текста ошибки в файлах языка; в нём допустимы <c>{min}</c> и <c>{max}</c>.</summary>
+    public string? MessageKey { get; set; }
 
     public override ValidationResult Validate(object value, CultureInfo cultureInfo)
     {
         if (!TryReadNumber(value, cultureInfo, out var number))
-            return new ValidationResult(false, Message ?? "Ожидается число");
+            return new ValidationResult(false, MessageFor("Validation.Number.Expected"));
 
         if (number < Minimum || number > Maximum)
-            return new ValidationResult(false, Message ?? $"Допустимо от {Minimum} до {Maximum}");
+            return new ValidationResult(false, MessageFor("Validation.Number.Range"));
 
         return ValidationResult.ValidResult;
+    }
+
+    /// <summary>
+    /// Текст ошибки: ключ из разметки, иначе готовый <see cref="Message"/>, иначе стандартный ключ.
+    /// </summary>
+    private string MessageFor(string defaultKey)
+    {
+        if (!string.IsNullOrEmpty(MessageKey))
+            return Localizer.F(MessageKey, ("min", Minimum), ("max", Maximum));
+
+        if (!string.IsNullOrEmpty(Message))
+            return Message;
+
+        return Localizer.F(defaultKey, ("min", Minimum), ("max", Maximum));
     }
 
     /// <summary>Число из значения правила: строку из редактора или уже готовое число.</summary>

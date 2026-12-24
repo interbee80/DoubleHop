@@ -5,8 +5,9 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
         xmlns:viewModels="clr-namespace:DoubleHop.App.ViewModels"
+        xmlns:loc="clr-namespace:DoubleHop.App.Localization"
         mc:Ignorable="d"
-        Title="Настройки"
+        Title="{loc:Tr Settings.Title}"
         Width="460"
         SizeToContent="Height"
         ResizeMode="NoResize"
@@ -22,14 +23,14 @@
             <!-- Кнопки внизу: Enter — сохранить, Esc — отмена (IsDefault/IsCancel). -->
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
                         HorizontalAlignment="Right" Margin="0,14,0,0">
-                <Button Content="Отмена" Style="{StaticResource GhostButton}"
+                <Button Content="{loc:Tr Settings.Button.Cancel}" Style="{StaticResource GhostButton}"
                         IsCancel="True" Padding="16,7" MinWidth="92"/>
-                <Button Content="Сохранить" Style="{StaticResource PrimaryButton}"
+                <Button Content="{loc:Tr Settings.Button.Save}" Style="{StaticResource PrimaryButton}"
                         IsDefault="True" Click="OnSaveClick" Padding="16,7" MinWidth="110" Margin="0"/>
             </StackPanel>
 
             <StackPanel>
-                <TextBlock Text="ОПРОС УЗЛОВ" Style="{StaticResource SectionTitle}"/>
+                <TextBlock Text="{loc:Tr Settings.Section.Polling}" Style="{StaticResource SectionTitle}"/>
 
                 <property:TextPropertyControl Property="PingIntervalSeconds"
                                               ValidationRule="{StaticResource PingIntervalRule}"/>
@@ -39,7 +40,7 @@
                                               ValidationRule="{StaticResource PingDegradedRule}"/>
 
                 <TextBlock Style="{StaticResource PropertyHint}"
-                           Text="Узел проверяется подключением к его SSH-порту: время до подключения — это отклик на карточке. Новые значения применяются сразу после сохранения."/>
+                           Text="{loc:Tr Settings.Polling.Hint}"/>
             </StackPanel>
         </DockPanel>
     </Border>

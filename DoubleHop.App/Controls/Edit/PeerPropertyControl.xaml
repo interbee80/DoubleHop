@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              xmlns:models="clr-namespace:DoubleHop.Core.Models;assembly=DoubleHop.Core"
              xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
              mc:Ignorable="d"
@@ -22,7 +23,7 @@
         <property:TextPropertyControl Property="PrivateKey"
                                       ValidationRule="{StaticResource Base64ValidationRule}"
                                       ActionCommand="{Binding GenerateServerKey}"
-                                      ActionToolTip="Сгенерировать новый приватный ключ"
+                                      ActionToolTip="{loc:Tr Control.Action.NewPrivateKey}"
                                       ActionContent="{StaticResource WandGeometry}"/>
 
         <!-- публичный ключ — вычисляется из приватного, только для чтения -->

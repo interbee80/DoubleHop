@@ -40,8 +40,12 @@ public sealed class ConfigModel : ObservableObject
     }
 
     /// <summary>Как часто проверяются узлы.</summary>
-    [DisplayName("Частота проверки доступности узла (сек)")]
-    [Description("Узлы будут проверяться с заданным интервалом.")]
+    /// <remarks>
+    /// В атрибутах лежат ключи файлов языка, а не текст: конвертеры формы переводят их
+    /// при отрисовке, поэтому смена языка обновляет подписи без перезапуска.
+    /// </remarks>
+    [DisplayName("Config.Ping.Interval.Title")]
+    [Description("Config.Ping.Interval.Description")]
     public double PingIntervalSeconds
     {
         get;
@@ -49,8 +53,8 @@ public sealed class ConfigModel : ObservableObject
     } = DefaultPingIntervalSeconds;
 
     /// <summary>Сколько ждём ответа, прежде чем считать узел недоступным.</summary>
-    [DisplayName("Длительность проверки (сек)")]
-    [Description("Если узел не ответил за заданное время считаем Offline")]
+    [DisplayName("Config.Ping.Timeout.Title")]
+    [Description("Config.Ping.Timeout.Description")]
     public double PingTimeoutSeconds
     {
         get;
@@ -60,8 +64,8 @@ public sealed class ConfigModel : ObservableObject
     /// <summary>
     /// Отклик медленнее этого значения считается <c>Degraded</c>: узел жив, но линия плохая.
     /// </summary>
-    [DisplayName("Предел Degraded (мс)")]
-    [Description("Выше этого порога - Degraded")]
+    [DisplayName("Config.Ping.Degraded.Title")]
+    [Description("Config.Ping.Degraded.Description")]
     public double PingDegradedThresholdMs
     {
         get;

@@ -12,6 +12,7 @@ using DoubleHop.Core.Deployment.Steps;
 using DoubleHop.Core.Enums;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Mvvm;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.ViewModels;
 
@@ -98,19 +99,10 @@ public sealed class PipeRunViewModel : ObservableObject
                 _project.Vps.Select(node => "  • " + node.Title));
 
             var scope = string.IsNullOrWhiteSpace(_containerResetOptions.Prefix)
-                ? "ВСЕ контейнеры на узлах"
-                : $"контейнеры с префиксом «{_containerResetOptions.Prefix}» (наши)";
+                ? Localizer.T("Pipe.Reset.AllContainers")
+                : Localizer.F("Pipe.Reset.Prefix", ("prefix", _containerResetOptions.Prefix));
 
-            return $"""
-                Перед разворачиванием пайп остановит и удалит: {scope}.
-                Узлы проекта:
-                {nodes}
-
-                Вместе с контейнерами исчезнут их интерфейсы: туннель и VPN поднимутся заново.
-                Данные в каталогах /opt/doublehop и томах не удаляются.
-
-                Запустить пайп?
-                """;
+            return Localizer.F("Pipe.Confirm.Message", ("scope", scope), ("nodes", nodes));
         }
     }
 
@@ -118,7 +110,8 @@ public sealed class PipeRunViewModel : ObservableObject
     public IReadOnlyList<AbstractPipeStep> Steps { get; }
 
     /// <summary>Заголовок окна: с чем работаем.</summary>
-    public string Header => $"{_project.Name}: узлов {_project.Vps.Length}, проверок {Steps.Count}";
+    public string Header => Localizer.F("Pipe.Header",
+        ("project", _project.Name), ("nodes", _project.Vps.Length), ("checks", Steps.Count));
 
     public ICommand StartCommand => _startCommand;
 
@@ -197,30 +190,34 @@ public sealed class PipeRunViewModel : ObservableObject
             {
                 var running = Steps.Count(step => step.Status == PipeStepStatus.Running);
                 var done = Steps.Count(step => IsTerminal(step.Status));
-                return $"Выполняется: готово {done} из {Steps.Count}, в работе {running}";
+                return Localizer.F("Pipe.State.Running",
+                    ("done", done), ("total", Steps.Count), ("running", running));
             }
 
             if (Error is { Length: > 0 } error)
-                return "Пайп не запущен: " + error;
+                return Localizer.F("Pipe.State.NotStarted", ("error", error));
 
             if (Steps.All(step => step.Status == PipeStepStatus.Wait))
             {
                 return Steps.Count == 0
-                    ? "В проекте нет узлов — проверять нечего"
-                    : $"Готов к запуску: шагов {Steps.Count}";
+                    ? Localizer.T("Pipe.State.NoNodes")
+                    : Localizer.F("Pipe.State.Ready", ("steps", Steps.Count));
             }
 
             var failed = Steps.Count(step => step.Status == PipeStepStatus.Error);
             var skipped = Steps.Count(step => step.Status == PipeStepStatus.Lorn);
             var complete = Steps.Count(step => step.Status == PipeStepStatus.Complete);
 
-            var parts = new List<string> { $"готово {complete} из {Steps.Count}" };
+            var parts = new List<string>
+            {
+                Localizer.F("Pipe.Result.Done", ("complete", complete), ("total", Steps.Count)),
+            };
 
             if (failed > 0)
-                parts.Add($"ошибок {failed}");
+                parts.Add(Localizer.F("Pipe.Result.Errors", ("failed", failed)));
 
             if (skipped > 0)
-                parts.Add($"не выполнено {skipped}");
+                parts.Add(Localizer.F("Pipe.Result.Skipped", ("skipped", skipped)));
 
             return string.Join(", ", parts);
         }
@@ -307,15 +304,15 @@ public sealed class PipeRunViewModel : ObservableObject
         var header = new List<string>();
 
         if (errors > 0)
-            header.Add($"с ошибкой {errors}");
+            header.Add(Localizer.F("Pipe.Result.Errors", ("failed", errors)));
 
         if (skipped > 0)
-            header.Add($"не выполнено {skipped}");
+            header.Add(Localizer.F("Pipe.Result.Skipped", ("skipped", skipped)));
 
         if (cancelled > 0)
-            header.Add($"прервано {cancelled}");
+            header.Add(Localizer.F("Pipe.Result.Cancelled", ("cancelled", cancelled)));
 
-        return $"Не получилось: {string.Join(", ", header)}." +
+        return Localizer.F("Pipe.Result.Failed", ("reasons", string.Join(", ", header))) +
                Environment.NewLine + string.Join(Environment.NewLine, lines);
     }
 

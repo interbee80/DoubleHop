@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using System.Windows.Data;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.WpfConverters;
 
@@ -87,25 +88,16 @@ public class ExceptionConverter : IValueConverter
     private static string Describe(Exception exception)
     {
         if (exception is AggregateException { InnerExceptions.Count: > 0 } aggregate)
-            return $"AggregateException: {aggregate.InnerExceptions.Count} {Exceptions(aggregate.InnerExceptions.Count)}";
+        {
+            // «3 исключения» / «3 exceptions»: форма выбирается правилом текущего языка,
+            // самодельного склонения здесь больше нет. Имя типа не переводится.
+            return "AggregateException: " + Localizer.Plural("Exception.Count", aggregate.InnerExceptions.Count);
+        }
 
         var message = string.IsNullOrWhiteSpace(exception.Message)
-            ? "(без описания)"
+            ? Localizer.T("Exception.NoDescription")
             : exception.Message.ReplaceLineEndings(" ");
 
         return $"{exception.GetType().Name}: {message}";
-    }
-
-    private static string Exceptions(int count)
-    {
-        if (count % 100 is >= 11 and <= 14)
-            return "исключений";
-
-        return (count % 10) switch
-        {
-            1 => "исключение",
-            2 or 3 or 4 => "исключения",
-            _ => "исключений",
-        };
     }
 }

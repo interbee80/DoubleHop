@@ -188,6 +188,23 @@ public static class Localizer
     }
 
     /// <summary>
+    /// Перевод по ключу, а если ключа нет — исходный текст как есть.
+    /// </summary>
+    /// <remarks>
+    /// Нужен там, где текст приходит из атрибута модели (<c>[DisplayName]</c>, <c>[Description]</c>,
+    /// <c>[EnumMember]</c>): пока атрибут хранит текст, он возвращается без изменений, а после
+    /// замены на ключ тот же вызов начинает переводить. Технические подписи вроде <c>VPS</c>
+    /// или <c>MTU</c> остаются нетронутыми просто потому, что для них нет ключа.
+    /// </remarks>
+    public static string TOr(string? key, string? fallback)
+    {
+        if (!string.IsNullOrEmpty(key) && TryTemplate(key, out var template))
+            return Unescape(template);
+
+        return !string.IsNullOrEmpty(fallback) ? fallback : key ?? string.Empty;
+    }
+
+    /// <summary>
     /// Перевод с выбором формы множественного числа по правилу языка.
     /// </summary>
     /// <remarks>

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Windows.Controls;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.WpfValidation;
 
@@ -18,7 +19,7 @@ public sealed class Base64ValidationRule : ValidationRule
     public override ValidationResult Validate(object value, CultureInfo cultureInfo)
     {
         if (value is not string text)
-            return new ValidationResult(false, "Ожидается текст");
+            return new ValidationResult(false, Localizer.T("Validation.Base64.ExpectedText"));
         try
         {
             _ = Convert.FromBase64String(text);
@@ -26,7 +27,7 @@ public sealed class Base64ValidationRule : ValidationRule
         }
         catch (FormatException)
         {
-            return new ValidationResult(false, "Не корректный base64");
+            return new ValidationResult(false, Localizer.T("Validation.Base64.Invalid"));
         }
     }
 }

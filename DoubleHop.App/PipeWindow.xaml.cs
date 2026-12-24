@@ -6,6 +6,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Deployment.Steps;
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App;
 
@@ -54,7 +55,7 @@ public partial class PipeWindow : Window
     /// работающее развёртывание.
     /// </remarks>
     private bool AskBeforeStart(string message) =>
-        MessageBox.Show(this, message, "Перед запуском пайпа",
+        MessageBox.Show(this, message, Localizer.T("Pipe.Dialog.BeforeStart"),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     protected override void OnClosing(CancelEventArgs e)

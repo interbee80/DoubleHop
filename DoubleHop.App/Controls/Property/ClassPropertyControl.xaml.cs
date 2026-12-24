@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -6,6 +6,7 @@ using System.Windows.Data;
 using DoubleHop.App.Drag;
 using DoubleHop.App.WpfConverters;
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.Controls.Property;
 
@@ -210,8 +211,8 @@ public partial class ClassPropertyControl : AbstractPropertyControl
         if (IsAlreadyLinked(node))
         {
             MessageBox.Show(
-                "Нельзя устанавливать один и тот же элемент в 2 точки",
-                "Внимание",
+                Localizer.T("Dialog.Class.SameItem"),
+                Localizer.T("Dialog.Warning"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
             return false;

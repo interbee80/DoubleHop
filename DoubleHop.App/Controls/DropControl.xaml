@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              mc:Ignorable="d"
              d:DesignHeight="100" d:DesignWidth="200"
              x:Name="Root">
@@ -40,10 +41,11 @@
         <TextBlock x:Name="Title" TextAlignment="Center" TextWrapping="Wrap"
                    VerticalAlignment="Center"
                    Foreground="{StaticResource TextMutedBrush}">
-            <!-- Пробелы — часть текста Run: иначе куски склеятся в "Перетащите сюдаVPS для связки" -->
-            <Run Text="Перетащите сюда "/><Run
+            <!-- Пробелы приходят из самих строк перевода: в ключах они сохранены, иначе куски
+                 склеятся в "Перетащите сюдаVPS для связки". -->
+            <Run Text="{loc:Tr Control.Drop.Drag}"/><Run
                 Text="{Binding Value, ElementName=Root, Mode=OneWay,
-                    Converter={StaticResource EnumMemberConverter}, TargetNullValue=элемент}"/><Run Text=" для связки"/>
+                    Converter={StaticResource EnumMemberConverter}, ConverterParameter=NullAs:Control.Drop.NullItem}"/><Run Text="{loc:Tr Control.Drop.Target}"/>
         </TextBlock>
     </Border>
 </UserControl>

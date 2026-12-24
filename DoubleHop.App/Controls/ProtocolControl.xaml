@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
              xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              d:DesignHeight="300" d:DesignWidth="300"
              x:Name="Root"
              d:DataContext="{d:DesignInstance Type=services:AmneziaAwgServiceViewModels, IsDesignTimeCreatable=True}">
@@ -74,20 +75,44 @@
             <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
                         VerticalAlignment="Top" Margin="6,0,0,0">
 
-                <!-- Копирование и удаление в режиме чтения не показываются -->
+                <!-- Копирование и удаление в режиме чтения не показываются.
+                     Подсказка = перевод + имя узла: MultiBinding, потому что обычный
+                     StringFormat не умеет брать шаблон из файла языка и не пересчитывается
+                     при смене языка. Второе значение (LanguageCode) — тот самый триггер. -->
                 <Button Style="{StaticResource MiniIconButton}" Click="OnCardDuplicateClick"
-                        ToolTip="{Binding Title, StringFormat=Копировать: {0}}"
                         Content="{StaticResource CopyIconGeometry}"
                         Visibility="{Binding IsReadOnly, ElementName=Root,
-                        Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                        Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <Button.ToolTip>
+                        <MultiBinding Converter="{StaticResource LocalizedFormatConverter}"
+                                      ConverterParameter="Control.Protocol.Copy">
+                            <Binding Path="Title" Mode="OneWay"/>
+                            <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+                        </MultiBinding>
+                    </Button.ToolTip>
+                </Button>
                 <Button Style="{StaticResource MiniIconButton}" Click="OnCardShareClick"
-                        ToolTip="{Binding Title, StringFormat=Ссылки и QR: {0}}"
-                        Content="{StaticResource QrIconGeometry}"/>
+                        Content="{StaticResource QrIconGeometry}">
+                    <Button.ToolTip>
+                        <MultiBinding Converter="{StaticResource LocalizedFormatConverter}"
+                                      ConverterParameter="Control.Protocol.Links">
+                            <Binding Path="Title" Mode="OneWay"/>
+                            <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+                        </MultiBinding>
+                    </Button.ToolTip>
+                </Button>
                 <Button Style="{StaticResource MiniDangerButton}" Click="OnCardDeleteClick"
-                        ToolTip="{Binding Title, StringFormat=Удалить: {0}}"
                         Content="{StaticResource CrossIconGeometry}"
                         Visibility="{Binding IsReadOnly, ElementName=Root,
-                        Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                        Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <Button.ToolTip>
+                        <MultiBinding Converter="{StaticResource LocalizedFormatConverter}"
+                                      ConverterParameter="Control.Protocol.Delete">
+                            <Binding Path="Title" Mode="OneWay"/>
+                            <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+                        </MultiBinding>
+                    </Button.ToolTip>
+                </Button>
             </StackPanel>
             <ContentControl Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Content="{Binding}"/>
         </Grid>

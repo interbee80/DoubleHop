@@ -48,6 +48,11 @@ public sealed class TrExtension : MarkupExtension
             Mode = BindingMode.OneWay,
         };
 
+        // Возвращается результат ProvideValue, а не сам Binding: расширение объявлено как
+        // возвращающее строку, и в таком виде WPF не превращает объект Binding в выражение
+        // привязки. Для AutomationProperties.Name (он проверяет, что значение — строка)
+        // «голый» Binding приводил к XamlParseException на старте окна. В шаблонах вызов
+        // тоже корректен: там целевой объект — DependencyObject, и привязка создаётся штатно.
         return binding.ProvideValue(serviceProvider);
     }
 }

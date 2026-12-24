@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.Controls.Share;
 
@@ -42,14 +43,14 @@ public partial class QrCodeView : UserControl
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            Show(null, "Нечего кодировать: данных нет");
+            Show(null, Localizer.T("Dialog.Qr.Empty"));
             return;
         }
 
         var bitmap = QrCodeImage.Create(text);
 
         Show(bitmap, bitmap is null
-            ? "QR не построен: данные слишком длинные для кода"
+            ? Localizer.T("Dialog.Qr.TooLong")
             : null);
     }
 

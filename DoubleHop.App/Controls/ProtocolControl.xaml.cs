@@ -8,6 +8,7 @@ using System.Windows.Media;
 using DoubleHop.App.Drag;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.Controls;
 
@@ -147,8 +148,8 @@ public partial class ProtocolControl : UserControl
         if (DataContext is not AbstractServiceViewModels service)
         {
             MessageBox.Show(
-                "Поделиться можно подключением сервиса: у узла и туннеля готового конфига для клиента нет.",
-                "Поделиться", MessageBoxButton.OK, MessageBoxImage.Information);
+                Localizer.T("Dialog.Protocol.NoShare"),
+                Localizer.T("Dialog.Protocol.NoShareTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
 
             return;
         }
@@ -173,8 +174,8 @@ public partial class ProtocolControl : UserControl
         if (!node.CanRemove(out var reason))
         {
             MessageBox.Show(
-                reason ?? "Этот элемент используется в схеме и не может быть удалён",
-                "Внимание",
+                reason ?? Localizer.T("Dialog.Protocol.InUse"),
+                Localizer.T("Dialog.Warning"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
 
@@ -182,8 +183,8 @@ public partial class ProtocolControl : UserControl
         }
 
         if (MessageBox.Show(
-                "Удалить элемент?",
-                "Внимание",
+                Localizer.T("Dialog.Protocol.DeleteTitle"),
+                Localizer.T("Dialog.Warning"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return;

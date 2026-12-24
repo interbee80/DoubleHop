@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -10,6 +11,7 @@ using DoubleHop.Core.Mvvm;
 using DoubleHop.Core.Serialization;
 using DoubleHop.Core.Services;
 using DoubleHop.Core.Storage;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.ViewModels;
 
@@ -48,7 +50,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public AbstractProtocolViewModels? SelectedProtocol { get; set => SetProperty(ref field, value); }
 
     /// <summary>Строка состояния: что произошло последним (сохранение, загрузка, ошибка).</summary>
-    public string StatusText { get; set => SetProperty(ref field, value); } = "готов";
+    public string StatusText { get; set => SetProperty(ref field, value); } = Localizer.T("Main.Status.Ready");
 
     /// <summary>Каталог состояния приложения — показывается в статус-баре.</summary>
     public string StorePath => _store.Directory;
@@ -107,11 +109,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <remarks>
     /// Узлы и туннели перечислены здесь, а сервисы приходят из реестра протоколов
     /// (<c>ServiceKinds</c>): новый протокол появляется в меню без правки этого файла.
+    /// Подписи вычисляются при чтении, а не один раз при инициализации типа: иначе после
+    /// смены языка список остался бы на прежнем языке. Названия протоколов — бренды
+    /// и не переводятся, поэтому берутся из реестра как есть.
     /// </remarks>
-    public static readonly (ProtocolType Key, string Title)[] AddableNodes =
+    public static IReadOnlyList<(ProtocolType Key, string Title)> AddableNodes =>
     [
-        (ProtocolType.Vps, "VPS"),
-        (ProtocolType.Tunnel, "Туннель"),
+        (ProtocolType.Vps, Localizer.T("Enum.ProtocolType.Vps")),
+        (ProtocolType.Tunnel, Localizer.T("Enum.ProtocolType.Tunnel")),
         .. ServiceKinds.All.Select(kind => (kind.Protocol, kind.Title)),
     ];
 
@@ -127,13 +132,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (node is null)
         {
-            StatusText = $"неизвестный тип узла: {key}";
+            StatusText = Localizer.F("Main.Status.UnknownNodeType", ("key", key));
             return null;
         }
 
         ProjectViewModel.AllNodes.Add(node);
         SelectedProtocol = node;
-        StatusText = $"добавлено: {node.Title}";
+        StatusText = Localizer.F("Main.Status.Added", ("title", node.Title));
         return node;
     }
 
@@ -153,12 +158,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _store.Remember(path, ProjectViewModel.Name);
             RefreshRecent();
 
-            StatusText = $"загружен {Path.GetFileName(path)}";
+            StatusText = Localizer.F("Main.Status.Loaded", ("file", Path.GetFileName(path)));
             return true;
         }
         catch (Exception ex)
         {
-            StatusText = "ошибка загрузки: " + ex.Message;
+            StatusText = Localizer.F("Main.Status.LoadError", ("message", ex.Message));
             return false;
         }
     }
@@ -174,12 +179,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _store.Remember(path, ProjectViewModel.Name);
             RefreshRecent();
 
-            StatusText = $"сохранён {Path.GetFileName(path)}";
+            StatusText = Localizer.F("Main.Status.Saved", ("file", Path.GetFileName(path)));
             return true;
         }
         catch (Exception ex)
         {
-            StatusText = "ошибка сохранения: " + ex.Message;
+            StatusText = Localizer.F("Main.Status.SaveError", ("message", ex.Message));
             return false;
         }
     }
@@ -196,7 +201,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        StatusText = "новый проект";
+        StatusText = Localizer.T("Main.Status.NewProject");
     }
 
     /// <summary>Обновляет список «Недавние» (только существующие файлы).</summary>

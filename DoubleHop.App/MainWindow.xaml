@@ -30,27 +30,27 @@
     <DockPanel>
         <!-- ================= глобальное меню ================= -->
         <Menu DockPanel.Dock="Top" Style="{StaticResource AppMenu}">
-            <MenuItem x:Name="FileMenu" Header="Файл" Style="{StaticResource MenuBarItem}"
+            <MenuItem x:Name="FileMenu" Header="{loc:Tr Main.Menu.File}" Style="{StaticResource MenuBarItem}"
                       SubmenuOpened="OnFileMenuOpened">
-                <MenuItem Header="Сохранить" InputGestureText="Ctrl+S"
+                <MenuItem Header="{loc:Tr Main.Menu.File.Save}" InputGestureText="Ctrl+S"
                           Command="{x:Static local:MainWindow.SaveProjectCommand}"/>
-                <MenuItem Header="Сохранить как…" InputGestureText="Ctrl+Shift+S"
+                <MenuItem Header="{loc:Tr Main.Menu.File.SaveAs}" InputGestureText="Ctrl+Shift+S"
                           Command="{x:Static local:MainWindow.SaveProjectAsCommand}"/>
-                <MenuItem Header="Загрузить…" InputGestureText="Ctrl+O"
+                <MenuItem Header="{loc:Tr Main.Menu.File.Open}" InputGestureText="Ctrl+O"
                           Command="{x:Static local:MainWindow.OpenProjectCommand}"/>
                 <Separator/>
                 <!-- Глобальные настройки (ConfigModel). Пункт стоит выше разделителя
                      истории намеренно: всё, что ниже него, code-behind пересобирает
                      при каждом открытии меню «Недавние». -->
-                <MenuItem Header="Настройки…" Click="OnSettingsClick"/>
+                <MenuItem Header="{loc:Tr Main.Menu.File.Settings}" Click="OnSettingsClick"/>
                 <!-- Ниже этого разделителя code-behind дорисовывает «Недавние» -->
                 <Separator x:Name="RecentSeparator"/>
-                <MenuItem x:Name="RecentPlaceholder" Header="Недавних элементов нет" IsEnabled="False"/>
+                <MenuItem x:Name="RecentPlaceholder" Header="{loc:Tr Main.Menu.File.Recent.Empty}" IsEnabled="False"/>
             </MenuItem>
 
-            <MenuItem Header="Добавить" Style="{StaticResource MenuBarItem}">
+            <MenuItem Header="{loc:Tr Main.Menu.Add}" Style="{StaticResource MenuBarItem}">
                 <MenuItem Header="VPS" Tag="{x:Static enums:ProtocolType.Vps}" Click="OnAddNodeClick"/>
-                <MenuItem Header="Туннель" Tag="{x:Static enums:ProtocolType.Tunnel}" Click="OnAddNodeClick"/>
+                <MenuItem Header="{loc:Tr Enum.ProtocolType.Tunnel}" Tag="{x:Static enums:ProtocolType.Tunnel}" Click="OnAddNodeClick"/>
                 <Separator/>
                 <MenuItem Header="AmneziaWG" Tag="{x:Static enums:ProtocolType.AmneziaWg}" Click="OnAddNodeClick"/>
                 <MenuItem Header="MTProto" Tag="{x:Static enums:ProtocolType.MtProto}" Click="OnAddNodeClick"/>
@@ -61,8 +61,8 @@
 
             <!-- Паип разворачивания: пока только проверки, дальше сюда же придут
                  установка docker, туннель и файрвол. -->
-            <MenuItem Header="Пайп" Style="{StaticResource MenuBarItem}">
-                <MenuItem Header="Подготовка узлов…" Click="OnPipeCheckClick"/>
+            <MenuItem Header="{loc:Tr Main.Menu.Pipe}" Style="{StaticResource MenuBarItem}">
+                <MenuItem Header="{loc:Tr Main.Menu.Pipe.Check}" Click="OnPipeCheckClick"/>
             </MenuItem>
         </Menu>
 
@@ -130,7 +130,7 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" DockPanel.Dock="Top" Text="СХЕМА" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Grid.Row="0" DockPanel.Dock="Top" Text="{loc:Tr Main.Section.Scheme}" Style="{StaticResource SectionTitle}"/>
                     <!-- Вид списка задан стилем в Themes/Styles.xaml: без рамки вокруг списка
                          и без прямоугольника фокуса у строки — выбранный узел подсвечивает
                          сама карточка (IsSelected). -->
@@ -175,8 +175,8 @@
                         BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
                     <DockPanel Margin="10,8">
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                            <TextBlock Text="ЖУРНАЛ" Style="{StaticResource SectionTitle}" Margin="0"/>
-                            <Button Content="Очистить" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                            <TextBlock Text="{loc:Tr Main.Section.Journal}" Style="{StaticResource SectionTitle}" Margin="0"/>
+                            <Button Content="{loc:Tr Main.Journal.Clear}" DockPanel.Dock="Right" HorizontalAlignment="Right"
                                     Padding="8,3" FontSize="11" />
                         </DockPanel>
                         <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto"

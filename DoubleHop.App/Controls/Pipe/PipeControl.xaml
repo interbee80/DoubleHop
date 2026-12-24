@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:steps="clr-namespace:DoubleHop.Core.Deployment.Steps;assembly=DoubleHop.Core"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              mc:Ignorable="d"
              d:DesignHeight="300" d:DesignWidth="300"
              x:Name="Root"
@@ -71,7 +72,7 @@
                  только первая строка, а причина обычно во вложенной ошибке. Свёрнуто по
                  умолчанию: раскрытый трейс на каждой карточке сделал бы граф нечитаемым. -->
             <Expander Grid.Row="2" Grid.Column="1" Margin="0,4,0,0"
-                      Header="Подробности ошибки" FontSize="11"
+                      Header="{loc:Tr Control.Pipe.ErrorDetails}" FontSize="11"
                       Visibility="{Binding Exception, Mode=OneWay,
                           Converter={StaticResource NullToCollapsedConverter}}">
                 <TextBox Text="{Binding Exception, Mode=OneWay,

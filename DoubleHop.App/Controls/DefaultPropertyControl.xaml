@@ -4,8 +4,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              mc:Ignorable="d"
              d:DesignWidth="420"
              d:DataContext="{d:DesignInstance Type=services:AmneziaAwgServiceViewModels, IsDesignTimeCreatable=True}">
-    <TextBlock Style="{StaticResource SectionTitle}" Text="!!!НЕ ЗАДАН!!!"/>
+    <TextBlock Style="{StaticResource SectionTitle}" Text="{loc:Tr Control.Property.NotSet}"/>
 </UserControl>

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=services:Sock5ServiceViewModels, IsDesignTimeCreatable=True}">
@@ -18,8 +19,8 @@
         <TextBlock Style="{StaticResource DirectRouteRow}" TextTrimming="CharacterEllipsis">
             <Run Text="{Binding RouteSourceTitle, Mode=OneWay}"/><Run Text=": "/>
             <Run Text="{Binding EntryHost, Mode=OneWay}"/><Run Text=":"/><Run Text="{Binding EntryPort, Mode=OneWay}"/>
-            <Run Text=" (напрямую)"/>
+            <Run Text=" "/><Run Text="{loc:Tr Control.Route.Direct}"/>
         </TextBlock>        <TextBlock Style="{StaticResource NoRouteRow}" TextTrimming="CharacterEllipsis"
-                   Text="маршрут не выбран"/>
+                   Text="{loc:Tr Control.Route.NotSelected}"/>
     </StackPanel>
 </UserControl>

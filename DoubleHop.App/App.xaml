@@ -4,6 +4,7 @@
              xmlns:sys="clr-namespace:System;assembly=mscorlib"
              xmlns:converters="clr-namespace:DoubleHop.App.WpfConverters"
              xmlns:wpfValidation="clr-namespace:DoubleHop.App.WpfValidation"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
@@ -31,19 +32,23 @@
             <converters:ExceptionConverter x:Key="ExceptionConverter"/>
             <converters:NullToCollapsedConverter x:Key="NullToCollapsedConverter"/>
             <converters:NullToVisibleConverter x:Key="NullToVisibleConverter"/>
+            <!-- Подсказка вида «Копировать: имя»: перевод плюс значение модели в одной строке -->
+            <loc:LocalizedFormatConverter x:Key="LocalizedFormatConverter"/>
             
             <wpfValidation:Base64ValidationRule x:Key="Base64ValidationRule"/>
 
-            <!-- Числовые настройки: границы совпадают с тем, что имеет смысл для опроса узлов -->
+            <!-- Числовые настройки: границы совпадают с тем, что имеет смысл для опроса узлов.
+                 Текст ошибки — ключом: ValidationRule не DependencyObject, {loc:Tr} сюда не положить,
+                 перевод берётся в момент проверки. -->
             <wpfValidation:NumberRangeValidationRule x:Key="PingIntervalRule"
                                                      Minimum="1" Maximum="3600"
-                                                     Message="Интервал — от 1 до 3600 с"/>
+                                                     MessageKey="Validation.PingInterval"/>
             <wpfValidation:NumberRangeValidationRule x:Key="PingTimeoutRule"
                                                      Minimum="0.1" Maximum="60"
-                                                     Message="Таймаут — от 0,1 до 60 с"/>
+                                                     MessageKey="Validation.PingTimeout"/>
             <wpfValidation:NumberRangeValidationRule x:Key="PingDegradedRule"
                                                      Minimum="0" Maximum="10000"
-                                                     Message="Порог — от 0 до 10000 мс"/>
+                                                     MessageKey="Validation.PingDegraded"/>
             
             <ObjectDataProvider x:Key="ProtocolTypeValues"
                                 MethodName="GetValues"

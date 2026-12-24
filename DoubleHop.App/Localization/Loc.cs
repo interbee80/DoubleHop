@@ -74,3 +74,33 @@ public sealed class LocConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+/// <summary>
+/// Подставляет значение модели в шаблон перевода: ключ берётся из <c>ConverterParameter</c>,
+/// первое значение привязки становится плейсхолдером <c>{title}</c>.
+/// </summary>
+/// <remarks>
+/// Нужен для подсказок вида «Копировать: имя узла», где перевод и данные встречаются в одной
+/// строке. Обычный <c>StringFormat</c> здесь не годится: он не умеет брать шаблон из файла языка
+/// и не пересчитывается при смене языка. Поэтому в разметке используется <c>MultiBinding</c>,
+/// второе значение которого — <see cref="Loc.LanguageCode"/>: оно меняется при переключении
+/// языка и заставляет подсказку пересчитаться.
+/// </remarks>
+public sealed class LocalizedFormatConverter : IMultiValueConverter
+{
+    public static LocalizedFormatConverter Instance { get; } = new();
+
+    /// <summary>Имя плейсхолдера, в который попадает первое значение привязки.</summary>
+    public const string Placeholder = "title";
+
+    public object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (parameter is not string key)
+            return string.Empty;
+
+        return Localizer.F(key, (Placeholder, values.Length > 0 ? values[0] : null));
+    }
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

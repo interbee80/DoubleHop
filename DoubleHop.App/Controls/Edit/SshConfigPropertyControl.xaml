@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
              xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
              xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
              xmlns:models="clr-namespace:DoubleHop.Core.Models;assembly=DoubleHop.Core"
@@ -30,11 +31,11 @@
         <StackPanel Orientation="Horizontal">
             <!-- Группы радиокнопок не должны пересекаться между карточками узлов:
                  GroupName задаётся в code-behind индивидуально для каждого контрола. -->
-            <RadioButton x:Name="PasswordRadio" Content="Пароль"
+            <RadioButton x:Name="PasswordRadio" Content="{loc:Tr Control.Ssh.Auth.Password}"
                          IsChecked="{Binding AuthMethod,
                              Converter={StaticResource EnumEqualsConverter},
                              ConverterParameter={x:Static enums:SshAuthMethod.Password}}"/>
-            <RadioButton x:Name="KeyRadio" Content="Приватный ключ"
+            <RadioButton x:Name="KeyRadio" Content="{loc:Tr Control.Ssh.Auth.Key}"
                          IsChecked="{Binding AuthMethod,
                              Converter={StaticResource EnumEqualsConverter},
                              ConverterParameter={x:Static enums:SshAuthMethod.PrivateKey}}"/>

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using DoubleHop.Core.Models.Sharing;
 using Microsoft.Win32;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.App.Controls.Share;
 
@@ -66,8 +67,8 @@ public partial class ShareControl : UserControl
         var dialog = new SaveFileDialog
         {
             FileName = fileName,
-            Filter = "Конфигурация (*.conf)|*.conf|Все файлы (*.*)|*.*",
-            Title = "Сохранить конфигурацию",
+            Filter = Localizer.T("Share.Save.Filter"),
+            Title = Localizer.T("Share.Save.Title"),
         };
 
         if (dialog.ShowDialog(Window.GetWindow(this)) != true)
@@ -93,7 +94,9 @@ public partial class ShareControl : UserControl
         }
         catch (Exception exception)
         {
-            MessageBox.Show($"Не удалось открыть ссылку: {exception.Message}", "Ссылка",
+            MessageBox.Show(
+                Localizer.F("Share.Link.OpenFailed", ("message", exception.Message)),
+                Localizer.T("Share.Link.Title"),
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
