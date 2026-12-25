@@ -1,6 +1,7 @@
 using System.Windows;
 using DoubleHop.App.ViewModels;
 using DoubleHop.Core.Models.Services;
+using DoubleHop.App.Interop;
 
 namespace DoubleHop.App;
 
@@ -17,6 +18,9 @@ public partial class ShareWindow : Window
     public ShareWindow(AbstractServiceViewModels service)
     {
         InitializeComponent();
+
+        // Заголовок окна — в тон тёмной теме: системный светлый «отрезает» окно от содержимого.
+        this.UseDarkTitleBar();
 
         DataContext = new ShareViewModel(service);
     }

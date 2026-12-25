@@ -13,6 +13,7 @@ using DoubleHop.Core.Enums;
 using DoubleHop.Core.Localization;
 using DoubleHop.Core.Storage;
 using Microsoft.Win32;
+using DoubleHop.App.Interop;
 
 namespace DoubleHop.App;
 
@@ -41,6 +42,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // Заголовок окна — в тон тёмной теме: системный светлый «отрезает» окно от содержимого.
+        this.UseDarkTitleBar();
 
         // Хранилище одно на процесс: язык из него прочитан в App.OnStartup, история — здесь.
         DataContext = new MainViewModel(App.Store);

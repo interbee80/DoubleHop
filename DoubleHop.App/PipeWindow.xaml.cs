@@ -7,6 +7,7 @@ using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Deployment.Steps;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Localization;
+using DoubleHop.App.Interop;
 
 namespace DoubleHop.App;
 
@@ -38,6 +39,9 @@ public partial class PipeWindow : Window
         SshSessionsOptions? sshOptions = null)
     {
         InitializeComponent();
+
+        // Заголовок окна — в тон тёмной теме: системный светлый «отрезает» окно от содержимого.
+        this.UseDarkTitleBar();
 
         _viewModel = new PipeRunViewModel(project, options, sshOptions)
         {
