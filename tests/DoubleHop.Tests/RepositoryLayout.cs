@@ -11,13 +11,13 @@ namespace DoubleHop.Tests;
 public static class RepositoryLayout
 {
     /// <summary>Файл, по которому узнаётся корень репозитория.</summary>
-    private const string Marker = "DoubleHop2.slnx";
+    private const string Marker = "DoubleHop.slnx";
 
     /// <summary>Корень репозитория.</summary>
     public static string Root { get; } = FindRoot();
 
     /// <summary>Каталог с XAML-контролами приложения.</summary>
-    public static string Controls => Path.Combine(Root, "DoubleHop.App2", "Controls");
+    public static string Controls => Path.Combine(Root, "DoubleHop.App", "Controls");
 
     private static string FindRoot()
     {

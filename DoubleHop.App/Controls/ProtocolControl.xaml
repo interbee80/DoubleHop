@@ -1,0 +1,127 @@
+<UserControl x:Class="DoubleHop.App.Controls.ProtocolControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
+             d:DesignHeight="300" d:DesignWidth="300"
+             x:Name="Root"
+             d:DataContext="{d:DesignInstance Type=services:AmneziaAwgServiceViewModels, IsDesignTimeCreatable=True}">
+    
+    <!-- IsReadOnly и IsSelected — свойства самого контрола, поэтому признаки режима
+         чтения и выбора берутся через ElementName=Root, а DataContext узла остаётся
+         у DataContext-биндингов.
+         ClipToBounds: содержимое карточки не выходит за её границы, даже если внутри
+         длинный текст (иначе список «вылезает» по ширине). -->
+    <Border x:Name="Card" Padding="10,8" Margin="0,0,0,5" ClipToBounds="True">
+        <!-- Подсказка типа — перевод атрибута класса, поэтому MultiBinding с кодом языка:
+             иначе после смены языка она осталась бы на прежнем. -->
+        <Border.ToolTip>
+            <MultiBinding Converter="{StaticResource TypeDescriptionConverter}">
+                <Binding Mode="OneWay"/>
+                <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+            </MultiBinding>
+        </Border.ToolTip>
+        
+        <Border.Style>
+            <!-- Выбранный узел отличается фоном и акцентной рамкой; в остальном — обычная карточка.
+                 Наведение подсвечиваем здесь же: у строки списка своей подсветки больше нет,
+                 иначе она рисовалась бы вторым слоем под карточкой. -->
+            <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Background" Value="{StaticResource CardHoverBrush}"/>
+                    </Trigger>
+                    <DataTrigger Binding="{Binding IsSelected, ElementName=Root}" Value="True">
+                        <Setter Property="Background" Value="{StaticResource CardActiveBrush}"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            
+            <Canvas Name="ImageCanvas" Grid.ColumnSpan="3" Grid.RowSpan="2">
+                <Image 
+                    Canvas.Left="0" Canvas.Top="0" 
+                    Width="{Binding ActualWidth, ElementName=ImageCanvas}"
+                    Height="{Binding ActualHeight, ElementName=ImageCanvas}"
+                    Style="{StaticResource ShadowIconImage}"
+                    RenderOptions.BitmapScalingMode="HighQuality"
+                    Opacity="0.5"/>
+            </Canvas>
+
+            <Border Grid.RowSpan="2" Style="{StaticResource CardAccentBar}"
+                    Background="{Binding State, Converter={StaticResource HealthStateColorConverter}}"/>
+            <DockPanel  Grid.Row="0" Grid.Column="1">
+                <!-- Порядок важен: галочка слева, тип узла справа, а имя заполняет остаток
+                     (последний элемент DockPanel). Иначе длинное имя распирает карточку. -->
+                <CheckBox x:Name="StateCheck" DockPanel.Dock="Left"
+                          IsEnabled="{Binding IsReadOnly, ElementName=Root,
+                              Converter={StaticResource InverseBoolConverter}}"/>
+                <!-- Отклик узла от опроса (HealthTimeout): пусто — узел ещё не опрошен или не ответил.
+                     Стоит после иконки, поэтому иконка остаётся у правого края. -->
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="2,0,0,0"
+                           FontSize="10.5" Foreground="{StaticResource TextDimBrush}"
+                           Text="{Binding HealthTimeout, Mode=OneWay,
+                               Converter={StaticResource LatencyTextConverter}}"/>
+                <TextBox Style="{StaticResource InLine}" Text="{Binding Title}" />
+            </DockPanel>
+            
+            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
+                        VerticalAlignment="Top" Margin="6,0,0,0">
+
+                <!-- Копирование и удаление в режиме чтения не показываются.
+                     Подсказка = перевод + имя узла: MultiBinding, потому что обычный
+                     StringFormat не умеет брать шаблон из файла языка и не пересчитывается
+                     при смене языка. Второе значение (LanguageCode) — тот самый триггер. -->
+                <Button Style="{StaticResource MiniIconButton}" Click="OnCardDuplicateClick"
+                        Content="{StaticResource CopyIconGeometry}"
+                        Visibility="{Binding IsReadOnly, ElementName=Root,
+                        Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <Button.ToolTip>
+                        <MultiBinding Converter="{StaticResource LocalizedFormatConverter}"
+                                      ConverterParameter="Control.Protocol.Copy">
+                            <Binding Path="Title" Mode="OneWay"/>
+                            <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+                        </MultiBinding>
+                    </Button.ToolTip>
+                </Button>
+                <Button Style="{StaticResource MiniIconButton}" Click="OnCardShareClick"
+                        Content="{StaticResource QrIconGeometry}">
+                    <Button.ToolTip>
+                        <MultiBinding Converter="{StaticResource LocalizedFormatConverter}"
+                                      ConverterParameter="Control.Protocol.Links">
+                            <Binding Path="Title" Mode="OneWay"/>
+                            <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+                        </MultiBinding>
+                    </Button.ToolTip>
+                </Button>
+                <Button Style="{StaticResource MiniDangerButton}" Click="OnCardDeleteClick"
+                        Content="{StaticResource CrossIconGeometry}"
+                        Visibility="{Binding IsReadOnly, ElementName=Root,
+                        Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                    <Button.ToolTip>
+                        <MultiBinding Converter="{StaticResource LocalizedFormatConverter}"
+                                      ConverterParameter="Control.Protocol.Delete">
+                            <Binding Path="Title" Mode="OneWay"/>
+                            <Binding Path="LanguageCode" Source="{x:Static loc:Loc.Instance}" Mode="OneWay"/>
+                        </MultiBinding>
+                    </Button.ToolTip>
+                </Button>
+            </StackPanel>
+            <ContentControl Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" Content="{Binding}"/>
+        </Grid>
+    </Border>
+</UserControl>

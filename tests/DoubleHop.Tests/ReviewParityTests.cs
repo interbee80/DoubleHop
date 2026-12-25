@@ -2,20 +2,20 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using DoubleHop.Core2.Deployment;
-using DoubleHop.Core2.Deployment.Awg;
-using DoubleHop.Core2.Deployment.Docker;
-using DoubleHop.Core2.Deployment.Mtproto;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Socks5;
-using DoubleHop.Core2.Deployment.Tproxy;
-using DoubleHop.Core2.Deployment.Vless;
-using DoubleHop.Core2.Enums;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Models.Sharing;
-using DoubleHop.Core2.Security;
-using DoubleHop.Core2.Services;
+using DoubleHop.Core.Deployment;
+using DoubleHop.Core.Deployment.Awg;
+using DoubleHop.Core.Deployment.Docker;
+using DoubleHop.Core.Deployment.Mtproto;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Socks5;
+using DoubleHop.Core.Deployment.Tproxy;
+using DoubleHop.Core.Deployment.Vless;
+using DoubleHop.Core.Enums;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Models.Sharing;
+using DoubleHop.Core.Security;
+using DoubleHop.Core.Services;
 
 namespace DoubleHop.Tests;
 
@@ -29,8 +29,15 @@ namespace DoubleHop.Tests;
 /// статистики, права на файл с секретом. Все такие ошибки выглядят как «сервис поднят,
 /// но не работает», поэтому проверяются буквально — по строкам конфигов и compose.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class ReviewParityTests
 {
+    public ReviewParityTests()
+    {
+        // Сообщения сборщиков конфигов приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Прямой WebProxy слушает 443 и 80 на узле: ссылка без порта и проверка домена")]
     public void DirectWebProxyListensOnWebPorts()
@@ -126,7 +133,7 @@ public class ReviewParityTests
 
         var problems = MtprotoConfigBuilder.Validate(withoutDomain);
 
-        Assert.True(problems.Any(text => text.Contains("домен", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("masking domain", StringComparison.Ordinal)),
             "проверка конфигурации требует домен для FakeTLS: " + string.Join("; ", problems));
 
         var script = MtprotoConfigBuilder.StartScript();
@@ -161,7 +168,7 @@ public class ReviewParityTests
         service.AdditionalSecrets = "не-секрет";
 
         Assert.True(MtprotoConfigBuilder.Validate(service)
-                .Any(text => text.Contains("дополнительные секреты", StringComparison.Ordinal)),
+                .Any(text => text.Contains("additional secrets", StringComparison.Ordinal)),
             "некорректный дополнительный секрет — ошибка конфигурации");
     }
 

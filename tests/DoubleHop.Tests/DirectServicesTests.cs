@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
-using DoubleHop.Core2.Deployment;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Steps;
-using DoubleHop.Core2.Deployment.Validation;
-using DoubleHop.Core2.Enums;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Serialization;
-using DoubleHop.Core2.Services;
+using DoubleHop.Core.Deployment;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Steps;
+using DoubleHop.Core.Deployment.Validation;
+using DoubleHop.Core.Enums;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Serialization;
+using DoubleHop.Core.Services;
 
 namespace DoubleHop.Tests;
 
@@ -22,8 +22,15 @@ namespace DoubleHop.Tests;
 /// в модели, порт для клиента (у прямого — порт контейнера), проверки конфигурации и состав
 /// графа пайпа. Туннельный сценарий проверяют остальные наборы тестов — он меняться не должен.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class DirectServicesTests
 {
+    public DirectServicesTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Маршрут — одно поле: новый маршрут заменяет прежний, идентификатор следует за ним")]
     public void RouteReplacesPreviousOne()
@@ -211,8 +218,8 @@ public class DirectServicesTests
         var empty = new ProjectViewModel();
         var emptyProblems = Messages(ConfigValidator.Validate(empty));
 
-        Assert.True(emptyProblems.Any(text => text.Contains("разворачивать нечего", StringComparison.Ordinal)),
-            "пустой проект обязан сообщать, что разворачивать нечего: " + Describe(emptyProblems));
+        Assert.True(emptyProblems.Any(text => text.Contains("nothing to deploy", StringComparison.Ordinal)),
+            "пустой проект обязан сообщать, что nothing to deploy: " + Describe(emptyProblems));
     }
 
     [Fact]
@@ -227,7 +234,7 @@ public class DirectServicesTests
 
         Check.NoProblems([], "заглушка");
         Assert.True(Messages(ConfigValidator.Validate(orphanProject))
-                .Any(text => text.Contains("не задан маршрут", StringComparison.Ordinal)),
+                .Any(text => text.Contains("no route is set", StringComparison.Ordinal)),
             "сервис без размещения — ошибка");
 
         // Маршрут один, поэтому «оба сразу» невозможно: назначение просто заменяет прежний.
@@ -243,14 +250,14 @@ public class DirectServicesTests
         var withoutAddress = new MtProtoServiceViewModels { Title = "Без адреса", ServiceRoute = new VpsViewModels { Title = "Пустой" } };
         var withoutAddressProblems = Messages(ConfigValidator.Validate(ProjectOf(node, withoutAddress)));
 
-        Assert.True(withoutAddressProblems.Any(text => text.Contains("не задан публичный адрес", StringComparison.Ordinal)),
+        Assert.True(withoutAddressProblems.Any(text => text.Contains("has no public address", StringComparison.Ordinal)),
             "пустой адрес узла — ошибка: " + Describe(withoutAddressProblems));
 
         // Прямой сервис с нулевым портом контейнера.
         var withoutPort = new Sock5ServiceViewModels { Title = "Без порта", ServiceRoute = node, TargetPort = 0 };
         var withoutPortProblems = Messages(ConfigValidator.Validate(ProjectOf(node, withoutPort)));
 
-        Assert.True(withoutPortProblems.Any(text => text.Contains("не задан порт для клиента", StringComparison.Ordinal)),
+        Assert.True(withoutPortProblems.Any(text => text.Contains("client port is not set", StringComparison.Ordinal)),
             "нулевой порт контейнера — ошибка: " + Describe(withoutPortProblems));
     }
 
@@ -265,7 +272,7 @@ public class DirectServicesTests
 
         var sameNode = Messages(ConfigValidator.Validate(ProjectOf(node, first, second)));
 
-        Assert.True(sameNode.Any(text => text.Contains("занят дважды", StringComparison.Ordinal)),
+        Assert.True(sameNode.Any(text => text.Contains("is taken twice", StringComparison.Ordinal)),
             "два прямых сервиса на одном узле с одним портом — конфликт: " + Describe(sameNode));
 
         // Тот же порт, но на другом узле — не конфликт.
@@ -274,7 +281,7 @@ public class DirectServicesTests
 
         var differentNodes = Messages(ConfigValidator.Validate(ProjectOf(node, otherNode, first, third)));
 
-        Assert.True(!differentNodes.Any(text => text.Contains("занят дважды", StringComparison.Ordinal)),
+        Assert.True(!differentNodes.Any(text => text.Contains("is taken twice", StringComparison.Ordinal)),
             "одинаковый порт на разных узлах конфликтом не является: " + Describe(differentNodes));
     }
 
@@ -287,7 +294,7 @@ public class DirectServicesTests
 
         var problems = Messages(ConfigValidator.Validate(ProjectOf(node, service)));
 
-        Assert.True(problems.Any(text => text.Contains("занят дважды", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("is taken twice", StringComparison.Ordinal)),
             "порт 22 занят SSH узла: " + Describe(problems));
     }
 
@@ -314,7 +321,7 @@ public class DirectServicesTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("имя контейнера", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("container name", StringComparison.Ordinal)),
             "конфликт имени контейнера на одном узле должен находиться: " + Describe(problems));
     }
 
@@ -357,7 +364,7 @@ public class DirectServicesTests
         var keys = steps.OfType<TelegramKeysStep>().Single();
         var serviceStep = steps.OfType<MtProtoServiceStep>().Single();
 
-        Assert.True(keys.Title.Contains("узел «VPS»", StringComparison.Ordinal),
+        Assert.True(keys.Title.Contains("node «VPS»", StringComparison.Ordinal),
             "ключи качаются на узле прямого сервиса: " + keys.Title);
         Assert.True(serviceStep.DependsOn.Any(step => ReferenceEquals(step, keys)),
             "шаг сервиса ждёт ключи Telegram");

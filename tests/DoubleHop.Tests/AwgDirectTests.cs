@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DoubleHop.Core2.Deployment;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Steps;
-using DoubleHop.Core2.Deployment.Validation;
-using DoubleHop.Core2.Enums;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Models.Sharing;
-using DoubleHop.Core2.Services;
+using DoubleHop.Core.Deployment;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Steps;
+using DoubleHop.Core.Deployment.Validation;
+using DoubleHop.Core.Enums;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Models.Sharing;
+using DoubleHop.Core.Services;
 
 namespace DoubleHop.Tests;
 
@@ -21,8 +21,15 @@ namespace DoubleHop.Tests;
 /// не получит интернета — снаружи это неотличимо от «провайдер блокирует». Поэтому тесты
 /// держат и состав графа (шаг маршрутизации после контейнера), и текст команды NAT.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class AwgDirectTests
 {
+    public AwgDirectTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "AWG допускает прямой режим и проект «VPS + AWG напрямую» проходит проверку")]
     public void DirectAwgIsSupportedAndValid()
@@ -32,9 +39,9 @@ public class AwgDirectTests
         var project = DirectAwgProject(out _, out _);
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(!problems.Any(text => text.Contains("не поддерживает развёртывание напрямую", StringComparison.Ordinal)),
+        Assert.True(!problems.Any(text => text.Contains("does not support direct deployment", StringComparison.Ordinal)),
             "прямой AWG не должен считаться неподдерживаемым: " + Describe(problems));
-        Assert.True(!problems.Any(text => text.Contains("не задан порт", StringComparison.Ordinal)),
+        Assert.True(!problems.Any(text => text.Contains("client port is not set", StringComparison.Ordinal)),
             "порт у AWG задан — ругаться не на что: " + Describe(problems));
         Check.NoProblems(problems, "проект с прямым AWG");
     }
@@ -177,7 +184,7 @@ public class AwgDirectTests
 
         var problems = Messages(ConfigValidator.Validate(project, _ => false));
 
-        var message = problems.SingleOrDefault(text => text.Contains("не поддерживает развёртывание напрямую", StringComparison.Ordinal));
+        var message = problems.SingleOrDefault(text => text.Contains("does not support direct deployment", StringComparison.Ordinal));
 
         Assert.True(message is not null, "неподдерживаемый прямой режим должен быть назван: " + Describe(problems));
         Assert.True(message!.Contains("Socks5", StringComparison.Ordinal),

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <Nullable>enable</Nullable>
+        <AssemblyName>DoubleHop2</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Resource Include="Resources\**" />
+    </ItemGroup>
+
+    <!-- Файлы языков должны лежать рядом с исполняемым файлом обычными файлами: тогда новый
+         xx.json в папке Languages добавляет язык в меню без пересборки. Поэтому Content,
+         а не Resource (Resource вшивается внутрь сборки и снаружи не читается). -->
+    <ItemGroup>
+      <None Remove="Languages\**\*.json" />
+      <Content Include="Languages\**\*.json"
+               CopyToOutputDirectory="PreserveNewest"
+               CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\DoubleHop.Core\DoubleHop.Core.csproj" />
+    </ItemGroup>
+
+    <!-- QR-коды для окна шаринга: пакет даёт готовую матрицу, рисуем её сами. -->
+    <ItemGroup>
+      <PackageReference Include="QRCoder" Version="1.10.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Page Update="Controls\**.xaml">
+        <Generator>MSBuild:Compile</Generator>
+        <XamlRuntime>Wpf</XamlRuntime>
+        <SubType>Designer</SubType>
+      </Page>
+    </ItemGroup>
+
+</Project>

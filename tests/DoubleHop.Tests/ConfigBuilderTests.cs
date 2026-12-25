@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using DoubleHop.Core2.Deployment.Awg;
-using DoubleHop.Core2.Deployment.Mtproto;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Socks5;
-using DoubleHop.Core2.Deployment.Tproxy;
-using DoubleHop.Core2.Deployment.Vless;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
+using DoubleHop.Core.Deployment.Awg;
+using DoubleHop.Core.Deployment.Mtproto;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Socks5;
+using DoubleHop.Core.Deployment.Tproxy;
+using DoubleHop.Core.Deployment.Vless;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
 
 namespace DoubleHop.Tests;
 

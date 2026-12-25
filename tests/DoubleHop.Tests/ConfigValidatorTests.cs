@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DoubleHop.Core2.Deployment.Validation;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
+using DoubleHop.Core.Deployment.Validation;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
 
 namespace DoubleHop.Tests;
 
@@ -14,8 +14,15 @@ namespace DoubleHop.Tests;
 /// Тесты держат именно правила, а не их текст: сообщения могут меняться, а вот «пересечение
 /// подсетей должно находиться» — контракт, ради которого шаг проверки и существует.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class ConfigValidatorTests
 {
+    public ConfigValidatorTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Стороны туннеля обязаны быть в одной подсети — на этом держится маршрут")]
     public void TunnelSidesMustShareSubnet()
@@ -27,7 +34,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("разных подсетях", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("different subnets", StringComparison.Ordinal)),
             "разные подсети сторон должны находиться: " + Describe(problems));
     }
 
@@ -41,7 +48,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("пересекается с подсетью туннеля", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("overlaps the subnet of tunnel", StringComparison.Ordinal)),
             "пересечение с подсетью туннеля должно находиться: " + Describe(problems));
     }
 
@@ -55,7 +62,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("пересекаются", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("overlap", StringComparison.Ordinal)),
             "пересечение клиентских подсетей на одном узле должно находиться: " + Describe(problems));
     }
 
@@ -74,7 +81,7 @@ public class ConfigValidatorTests
             .Concat(Messages(ConfigValidator.Validate(second)))
             .ToArray();
 
-        Assert.True(problems.All(text => !text.Contains("пересекаются", StringComparison.Ordinal)),
+        Assert.True(problems.All(text => !text.Contains("overlap", StringComparison.Ordinal)),
             "подсети на разных узлах не должны считаться конфликтом: " + Describe(problems));
     }
 
@@ -99,7 +106,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("совпадает с портом HTTPS", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("equals the HTTPS port", StringComparison.Ordinal)),
             "совпадение HTTPS и HTTP портов должно находиться: " + Describe(problems));
     }
 

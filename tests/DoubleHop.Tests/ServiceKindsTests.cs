@@ -1,15 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using DoubleHop.Core2.Deployment;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Steps;
-using DoubleHop.Core2.Enums;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Models.Sharing;
-using DoubleHop.Core2.Serialization;
-using DoubleHop.Core2.Services;
+using DoubleHop.Core.Deployment;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Steps;
+using DoubleHop.Core.Enums;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Models.Sharing;
+using DoubleHop.Core.Serialization;
+using DoubleHop.Core.Services;
 
 namespace DoubleHop.Tests;
 
@@ -21,8 +21,15 @@ namespace DoubleHop.Tests;
 /// виден сериализации, ключу имени контейнера, проверке конфигурации, шарингу и сборщику
 /// пайпа. Если кто-то снова заведёт свой список, эти проверки разойдутся.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class ServiceKindsTests
 {
+    public ServiceKindsTests()
+    {
+        // Сообщения сборщиков конфигов приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Каждый зарегистрированный протокол описан полностью и фабрика даёт свой тип")]
     public void EveryKindIsComplete()
@@ -125,7 +132,7 @@ public class ServiceKindsTests
         var problems = ServiceKinds.For(broken).Validate(broken);
 
         Assert.True(problems.Count > 0, "валидатор SOCKS5 обязан найти незаполненные логин и пароль");
-        Assert.True(problems.Any(problem => problem.Contains("логин", StringComparison.OrdinalIgnoreCase)),
+        Assert.True(problems.Any(problem => problem.Contains("login", StringComparison.OrdinalIgnoreCase)),
             "в проблемах должно говориться про логин: " + string.Join(" | ", problems));
     }
 

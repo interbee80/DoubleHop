@@ -1,0 +1,56 @@
+<UserControl x:Class="DoubleHop.App.Controls.Edit.MtProtoProtocolPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
+             xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+             xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
+             xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DataContext="{d:DesignInstance Type=services:MtProtoServiceViewModels, IsDesignTimeCreatable=True}">
+    <!-- Форма свойств MTProto: строка = контрол строки по типу свойства.
+         Подпись, подсказка и биндинг строятся внутри строки от DataContext по имени свойства,
+         поэтому имя в Property должно совпадать с именем свойства модели.
+         Порядок строк повторяет порядок свойств в MtProtoServiceViewModels. -->
+    <StackPanel Orientation="Vertical">
+        <!-- Маршрут: одно место связки принимает и туннель, и VPS — вид маршрута
+             задаёт тип брошенной карточки. -->
+        <property:ClassPropertyControl Property="ServiceRoute" AcceptsServiceRoute="True"/>
+        <property:TextPropertyControl Property="Secret" 
+                                      ActionToolTip="{loc:Tr Control.Action.RegenerateSecret}"
+                                      ActionCommand="{Binding GenerateSecret}"
+                                      ActionContent="{StaticResource WandGeometry}"/>
+        
+        <!-- Порт на входном узле нужен только в туннеле: в прямом режиме клиент приходит
+             сразу на порт контейнера. Значение сохраняется — вернув туннель, его не придётся
+             вводить заново. -->
+        <property:TextPropertyControl Property="PublicPort"
+                                      Visibility="{Binding IsDirect,
+                                          Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+
+        <property:TextPropertyControl Property="TargetPort"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <property:TextPropertyControl Grid.Row="0" Grid.Column="0" Property="Workers"/>
+            <property:TextPropertyControl Grid.Row="0" Grid.Column="1" Property="Tag"/>
+            <property:CheckPropertyControl Grid.Row="1" Grid.Column="0" Property="FakeTls"/>
+            <!-- Домен нужен только для FakeTLS: без него режим не собрать, поэтому строка
+                 остаётся на виду, а проверка конфигурации скажет, чего не хватает. -->
+            <property:TextPropertyControl Grid.Row="1" Grid.Column="1" Property="FakeTlsDomain"/>
+        </Grid>
+
+        <property:TextPropertyControl Property="AdditionalSecrets"/>
+
+    </StackPanel>
+</UserControl>

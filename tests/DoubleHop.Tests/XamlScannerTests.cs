@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using DoubleHop.Core2.Models;
+using DoubleHop.Core.Models;
 using DoubleHop.Tests.Xaml;
 
 namespace DoubleHop.Tests;
@@ -20,8 +20,8 @@ public class XamlScannerTests
         <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                     xmlns:property="clr-namespace:DoubleHop.App2.Controls.Property"
-                     xmlns:models="clr-namespace:DoubleHop.Core2.Models;assembly=DoubleHop.Core2"
+                     xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
+                     xmlns:models="clr-namespace:DoubleHop.Core.Models;assembly=DoubleHop.Core"
                      d:DataContext="{d:DesignInstance Type=models:VpsViewModels, IsDesignTimeCreatable=True}">
             <StackPanel>
                 <property:TextPropertyControl Property="PublicAddress"/>
@@ -35,8 +35,8 @@ public class XamlScannerTests
         <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                     xmlns:property="clr-namespace:DoubleHop.App2.Controls.Property"
-                     xmlns:models="clr-namespace:DoubleHop.Core2.Models;assembly=DoubleHop.Core2"
+                     xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
+                     xmlns:models="clr-namespace:DoubleHop.Core.Models;assembly=DoubleHop.Core"
                      d:DataContext="{d:DesignInstance Type=models:VpsViewModels, IsDesignTimeCreatable=True}">
             <StackPanel>
                 <property:TextPropertyControl Property="Dns"/>
@@ -79,7 +79,7 @@ public class XamlScannerTests
     {
         const string withoutContext = """
             <UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                         xmlns:property="clr-namespace:DoubleHop.App2.Controls.Property">
+                         xmlns:property="clr-namespace:DoubleHop.App.Controls.Property">
                 <property:TextPropertyControl Property="PublicAddress"/>
             </UserControl>
             """;

@@ -1,0 +1,78 @@
+<UserControl x:Class="DoubleHop.App.Controls.Edit.AmneziaProtocolPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
+             xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+             xmlns:property="clr-namespace:DoubleHop.App.Controls.Property"
+             xmlns:controls="clr-namespace:DoubleHop.App.Controls"
+             xmlns:edit="clr-namespace:DoubleHop.App.Controls.Edit"
+             xmlns:enums="clr-namespace:DoubleHop.Core.Enums;assembly=DoubleHop.Core"
+             mc:Ignorable="d"
+             d:DesignWidth="420"
+             d:DataContext="{d:DesignInstance Type=services:AmneziaAwgServiceViewModels, IsDesignTimeCreatable=True}">
+    <!-- Форма свойств AmneziaWG: строка = TextPropertyControl.
+         Подпись, подсказка и редактор строятся внутри строки от DataContext по имени свойства,
+         поэтому имя в Property должно совпадать с именем свойства модели.
+         Порядок строк повторяет порядок свойств в AmneziaAwgProtocolViewModels.
+         Строки самостоятельны (подпись сверху, редактор снизу) — общих колонок и
+         Grid.IsSharedSizeScope больше не требуется. -->
+    <StackPanel Orientation="Vertical">
+        
+        <!-- Маршрут: одно место связки принимает и туннель, и VPS — вид маршрута
+             задаёт тип брошенной карточки. -->
+        <property:ClassPropertyControl Property="ServiceRoute" AcceptsServiceRoute="True"/>
+        
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <property:TextPropertyControl Grid.Column="0" Property="PublicPort"/>
+            <property:TextPropertyControl Grid.Column="1" Property="Dns"/>
+        </Grid>
+
+        <!-- PresharedKey необязателен: пустое значение — конфиг без PSK. Кнопка заполняет
+             его случайным ключом, и он же уходит в клиентские конфиги. -->
+        <property:TextPropertyControl Property="PresharedKey"
+                                      ActionToolTip="{loc:Tr Control.Action.GeneratePreshared}"
+                                      ActionCommand="{Binding GeneratePresharedKey}"
+                                      ActionContent="{StaticResource WandGeometry}"/>
+
+        <edit:AmneziaConfigPropertyControl DataContext="{Binding AmneziaConfig}"/>
+        
+        <edit:PeerPropertyControl DataContext="{Binding Peer}"/>
+
+        <Expander HorizontalContentAlignment="Stretch">
+            <Expander.Header>
+                <DockPanel HorizontalAlignment="Stretch">
+                    <TextBlock DockPanel.Dock="Left" Text="Peers"/>
+                    
+                    <Button DockPanel.Dock="Right"
+                            Style="{StaticResource MiniIconButton}" 
+                            Command="{Binding AddPeer}"
+                            ToolTip="{loc:Tr Control.Action.CreatePeer}"
+                            Content="{StaticResource AddIconGeometry}"/>
+
+                    
+                </DockPanel>
+            </Expander.Header>
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding Peers}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Vertical"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <controls:EditProtocolControl/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Expander>
+        
+    </StackPanel>
+</UserControl>

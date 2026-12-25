@@ -1,0 +1,37 @@
+<UserControl x:Class="DoubleHop.App.Controls.Read.AmneziaProtocolPropertyControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:DoubleHop.App.Localization"
+             xmlns:services="clr-namespace:DoubleHop.Core.Models.Services;assembly=DoubleHop.Core"
+             xmlns:controls="clr-namespace:DoubleHop.App.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=services:AmneziaAwgServiceViewModels, IsDesignTimeCreatable=True}">
+    <StackPanel Orientation="Vertical">
+        <!-- Маршрут сервиса в режиме чтения: строки тянутся по ширине карточки и обрезаются.
+             Размещений два, и видно только заданное: в туннеле — «A: порт → B», напрямую —
+             название VPS и адрес с портом, на которые приходит клиент. -->
+        <TextBlock Style="{StaticResource TunnelRouteRow}" TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding RouteSourceTitle, Mode=OneWay}"/><Run Text=": "/><Run Text="{Binding PublicPort, Mode=OneWay}"/>
+            <Run Text=" → "/>
+            <Run Text="{Binding RouteTargetTitle, Mode=OneWay}"/>
+        </TextBlock>
+        <TextBlock Style="{StaticResource DirectRouteRow}" TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding RouteSourceTitle, Mode=OneWay}"/><Run Text=": "/>
+            <Run Text="{Binding EntryHost, Mode=OneWay}"/><Run Text=":"/><Run Text="{Binding EntryPort, Mode=OneWay}"/>
+            <Run Text=" "/><Run Text="{loc:Tr Control.Route.Direct}"/>
+        </TextBlock>        <TextBlock Style="{StaticResource NoRouteRow}" TextTrimming="CharacterEllipsis"
+                   Text="{loc:Tr Control.Route.NotSelected}"/>
+
+        <Expander Header="Peers">
+            <ItemsControl ItemsSource="{Binding Peers}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <controls:ReadProtocolControl/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Expander>
+    </StackPanel>
+</UserControl>

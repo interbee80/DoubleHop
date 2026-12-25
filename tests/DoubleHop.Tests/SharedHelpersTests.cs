@@ -1,13 +1,13 @@
 using System;
 using System.Linq;
-using DoubleHop.Core2.Deployment.Awg;
-using DoubleHop.Core2.Deployment.Options;
-using DoubleHop.Core2.Deployment.Tproxy;
-using DoubleHop.Core2.Deployment.Validation;
-using DoubleHop.Core2.Models;
-using DoubleHop.Core2.Models.Services;
-using DoubleHop.Core2.Models.Sharing;
-using DoubleHop.Core2.Ssh;
+using DoubleHop.Core.Deployment.Awg;
+using DoubleHop.Core.Deployment.Options;
+using DoubleHop.Core.Deployment.Tproxy;
+using DoubleHop.Core.Deployment.Validation;
+using DoubleHop.Core.Models;
+using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Models.Sharing;
+using DoubleHop.Core.Ssh;
 
 namespace DoubleHop.Tests;
 

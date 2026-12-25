@@ -76,7 +76,7 @@
 
 ```sh
 dotnet build DoubleHop2.slnx
-dotnet run --project DoubleHop.App2            # приложение
+dotnet run --project DoubleHop.App            # приложение
 dotnet test tests/DoubleHop.Tests              # тесты
 ```
 
@@ -87,10 +87,10 @@ dotnet test tests/DoubleHop.Tests              # тесты
 
 | Путь | Что внутри |
 |---|---|
-| `DoubleHop.Core2/Models` | модель проекта: узлы, туннели, сервисы, пиры, шаринг |
-| `DoubleHop.Core2/Deployment` | сборщики конфигов и compose, шаги пайпа, SSH, брандмауэр, валидация |
-| `DoubleHop.Core2/Services` | реестр протоколов и их вклад в пайп |
-| `DoubleHop.App2` | WPF-интерфейс: канва схемы, карточки, окно прогона, шаринг |
+| `DoubleHop.Core/Models` | модель проекта: узлы, туннели, сервисы, пиры, шаринг |
+| `DoubleHop.Core/Deployment` | сборщики конфигов и compose, шаги пайпа, SSH, брандмауэр, валидация |
+| `DoubleHop.Core/Services` | реестр протоколов и их вклад в пайп |
+| `DoubleHop.App` | WPF-интерфейс: канва схемы, карточки, окно прогона, шаринг |
 | `tests/DoubleHop.Tests` | xUnit: конфиги, граф пайпа, валидатор, сериализация, XAML-привязки |
 | `docs` | заметки по задачам, ревью соответствия оригинальным скриптам Amnezia |
 
