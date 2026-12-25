@@ -45,10 +45,20 @@
                                       Visibility="{Binding AuthMethod,
                                           Converter={StaticResource EnumEqualsToVisibilityConverter},
                                           ConverterParameter={x:Static enums:SshAuthMethod.Password}}"/>
+        <!-- Секрет приехал с другого устройства: пейлоад в файле цел, но здесь не раскрывается.
+             Без этой строки отказ входа по SSH выглядел бы непонятно. -->
+        <TextBlock Style="{StaticResource PropertyHint}" Foreground="{StaticResource WarningBrush}"
+                   Text="{loc:Tr Model.Ssh.Password.Unavailable}"
+                   Visibility="{Binding IsPasswordUnavailable,
+                       Converter={StaticResource BoolToVisibilityConverter}}"/>
 
         <!-- Пароль root — только для sudo и только когда sudo его спрашивает.
              Показываем всегда: при входе по ключу другого способа поднять права нет. -->
         <property:TextPropertyControl Property="RootPassword"/>
+        <TextBlock Style="{StaticResource PropertyHint}" Foreground="{StaticResource WarningBrush}"
+                   Text="{loc:Tr Model.Ssh.RootPassword.Unavailable}"
+                   Visibility="{Binding IsRootPasswordUnavailable,
+                       Converter={StaticResource BoolToVisibilityConverter}}"/>
 
         <property:TextPropertyControl x:Name="KeyRow" Property="PrivateKeyPath"
                                       Visibility="{Binding AuthMethod,
