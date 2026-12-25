@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Serialization;
 
@@ -52,7 +53,7 @@ public static class ProjectFile
     public static ProjectViewModel FromJson(string json)
     {
         var project = JsonSerializer.Deserialize<ProjectViewModel>(json, Options)
-                      ?? throw new JsonException("Файл проекта пуст или имеет неверный формат.");
+                      ?? throw new JsonException(Localizer.T("Error.Json.ProjectEmpty"));
 
         RestoreNodes(project);
 

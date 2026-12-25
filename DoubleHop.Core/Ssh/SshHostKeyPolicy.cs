@@ -1,6 +1,7 @@
 using System;
 using System.Security.Cryptography;
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Ssh;
 
@@ -29,7 +30,7 @@ public sealed record SshHostKeyPolicy(string? PinnedFingerprint, bool AllowUnkno
 
     /// <summary>Принимаем только этот отпечаток («SHA256:…»).</summary>
     public static SshHostKeyPolicy Pinned(string fingerprint) =>
-        new(Normalize(fingerprint) ?? throw new ArgumentException("Пустой отпечаток ключа хоста", nameof(fingerprint)),
+        new(Normalize(fingerprint) ?? throw new ArgumentException(Localizer.T("Error.Ssh.EmptyFingerprint"), nameof(fingerprint)),
             AllowUnknown: false);
 
     /// <summary>

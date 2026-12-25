@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using DoubleHop.Core.Enums;
 using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Serialization;
 
@@ -33,12 +34,11 @@ public sealed class ServiceJsonConverter : JsonConverter<AbstractServiceViewMode
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
             throw new JsonException(
-                $"Ожидался объект сервиса с полем '{DiscriminatorName}', а получено {root.ValueKind}.");
+                Localizer.F("Error.Json.ServiceObjectExpected", ("discriminator", DiscriminatorName), ("kind", root.ValueKind)));
 
         if (!TryGetProtocol(root, options, out var protocol))
             throw new JsonException(
-                $"В объекте сервиса нет поля '{DiscriminatorName}' с протоколом. " +
-                $"Известные протоколы: {string.Join(", ", ProtocolRegistry.Protocols.Keys)}.");
+                Localizer.F("Error.Json.DiscriminatorMissing", ("discriminator", DiscriminatorName), ("known", string.Join(", ", ProtocolRegistry.Protocols.Keys))));
 
         var type = ProtocolRegistry.Resolve(protocol);
 
@@ -82,8 +82,7 @@ public sealed class ServiceJsonConverter : JsonConverter<AbstractServiceViewMode
             catch (JsonException e)
             {
                 throw new JsonException(
-                    $"Не удалось разобрать '{DiscriminatorName}' = {property.Value.GetRawText()}: " +
-                    "ожидалось значение ProtocolType (число или имя).", e);
+                    Localizer.F("Error.Json.ProtocolInvalid", ("discriminator", DiscriminatorName), ("raw", property.Value.GetRawText())), e);
             }
         }
 

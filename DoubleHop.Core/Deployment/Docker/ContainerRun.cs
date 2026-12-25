@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using DoubleHop.Core.Deployment.Exceptions;
 using DoubleHop.Core.Deployment.Format;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Docker;
 
@@ -48,7 +49,7 @@ internal sealed class ContainerRun
             return false;
 
         await RunAsync($"docker pull {RemotePath.Quote(image)}", pullTimeout,
-            "не удалось скачать образ", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Error.Docker.PullFailed"), cancellationToken).ConfigureAwait(false);
 
         return true;
     }
@@ -86,7 +87,7 @@ internal sealed class ContainerRun
                 if (file.Executable)
                 {
                     await RunAsync($"chmod +x {RemotePath.Quote(file.Path)}", _commandTimeout,
-                        "не удалось выставить права на скрипт запуска", cancellationToken).ConfigureAwait(false);
+                        Localizer.T("Error.Docker.ChmodScriptFailed"), cancellationToken).ConfigureAwait(false);
                 }
             }
 
@@ -103,7 +104,7 @@ internal sealed class ContainerRun
         foreach (var (mode, paths) in modes)
         {
             await RunAsync($"chmod {mode} {string.Join(" ", paths)}", _commandTimeout,
-                "не удалось выставить права на файлы секретов", cancellationToken).ConfigureAwait(false);
+                Localizer.T("Error.Docker.ChmodSecretsFailed"), cancellationToken).ConfigureAwait(false);
         }
 
         return changed;
@@ -185,7 +186,7 @@ internal sealed class ContainerRun
         if (state.Exists && state.ComposeProject is null)
         {
             await RunAsync($"docker rm -f {RemotePath.Quote(container)}", _commandTimeout,
-                "не удалось убрать старый контейнер сервиса", cancellationToken).ConfigureAwait(false);
+                Localizer.T("Error.Docker.RemoveOldFailed"), cancellationToken).ConfigureAwait(false);
         }
 
         if (!state.Running || !state.MatchesSpec(Hash(spec)))
@@ -193,13 +194,13 @@ internal sealed class ContainerRun
             await Task.Run(() => _session.WriteText(composePath, spec), cancellationToken).ConfigureAwait(false);
 
             await RunAsync(ComposeFiles.Up(composePath), _commandTimeout,
-                "контейнер сервиса не запустился", cancellationToken).ConfigureAwait(false);
+                Localizer.T("Error.Docker.ContainerNotStarted"), cancellationToken).ConfigureAwait(false);
 
             return true;
         }
 
         await RunAsync(ComposeFiles.Restart(composePath), _commandTimeout,
-            "контейнер сервиса не перезапустился", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Error.Docker.ContainerNotRestarted"), cancellationToken).ConfigureAwait(false);
 
         return false;
     }
@@ -252,7 +253,7 @@ internal sealed class ContainerRun
             .ConfigureAwait(false);
 
         if (throwOnFailure && !result.Success)
-            throw new DeploymentException(RemoteProblem.Describe("команда не выполнена", _nodeTitle, result));
+            throw new DeploymentException(RemoteProblem.Describe(Localizer.T("Error.Docker.CommandFailed"), _nodeTitle, result));
 
         return result;
     }

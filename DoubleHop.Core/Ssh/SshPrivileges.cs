@@ -1,4 +1,5 @@
 using DoubleHop.Core.Enums;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Ssh;
 
@@ -73,7 +74,7 @@ public sealed record SshPrivileges(string User, bool IsRoot, SudoMode Sudo)
     public string Describe() => Sudo switch
     {
         SudoMode.None => User,
-        SudoMode.NoPassword => $"{User}: sudo без пароля",
-        _ => $"{User}: sudo с паролем SSH",
+        SudoMode.NoPassword => Localizer.F("Error.Ssh.PrivilegeSudoNoPassword", ("user", User)),
+        _ => Localizer.F("Error.Ssh.PrivilegeSudoWithPassword", ("user", User)),
     };
 }

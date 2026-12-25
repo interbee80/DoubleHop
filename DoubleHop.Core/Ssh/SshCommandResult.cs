@@ -1,4 +1,5 @@
 using System;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Ssh;
 
@@ -23,7 +24,7 @@ public sealed record SshCommandResult(
     /// <summary>Строка для журнала: команда, код и время; при ошибке — ещё и хвост stderr.</summary>
     public string Describe()
     {
-        var summary = $"{Command} → код {ExitCode}, {Duration.TotalMilliseconds:F0} мс";
+        var summary = Localizer.F("Steps.Command.Summary", ("command", Command), ("code", ExitCode), ("ms", Duration.TotalMilliseconds.ToString("F0")));
 
         if (Success || string.IsNullOrWhiteSpace(Error))
             return summary;

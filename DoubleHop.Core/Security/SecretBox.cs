@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Security;
 
@@ -65,7 +66,7 @@ internal static class SecretBox
             return payload; // значение без префикса — считаем сырым
 
         if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("DPAPI-блоб можно расшифровать только на Windows.");
+            throw new PlatformNotSupportedException(Localizer.T("Error.Dpapi.WindowsOnly"));
 
         var data = Convert.FromBase64String(payload[DpapiPrefix.Length..]);
         var input = new DataBlob(data);

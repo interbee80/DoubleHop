@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DoubleHop.Core.Enums;
 using DoubleHop.Core.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Serialization;
 
@@ -35,14 +36,12 @@ public static class ProtocolRegistry
         ByType.TryGetValue(serviceType, out var protocol)
             ? protocol
             : throw new JsonSerializationException(
-                $"Тип '{serviceType.Name}' не зарегистрирован в {nameof(ServiceKinds)}: " +
-                "добавьте его протокол, иначе сервис не сможет сохраниться.");
+                Localizer.F("Error.Registry.TypeNotRegistered", ("type", serviceType.Name)));
 
     /// <summary>Тип реализации по протоколу.</summary>
     public static Type Resolve(ProtocolType protocol) =>
         ServiceKinds.TryGet(protocol, out var kind)
             ? kind.ModelType
             : throw new JsonSerializationException(
-                $"Протокол '{protocol}' не зарегистрирован в {nameof(ServiceKinds)}: " +
-                "реализуйте сервис для него, иначе такой объект не загрузится.");
+                Localizer.F("Error.Registry.ProtocolNotRegistered", ("protocol", protocol)));
 }

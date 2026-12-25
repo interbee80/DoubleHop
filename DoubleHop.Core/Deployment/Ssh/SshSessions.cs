@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Ssh;
 
@@ -73,7 +74,7 @@ public sealed class SshSessions : ISshSessions, IDisposable
     private IRemoteSession Open(VpsViewModels node)
     {
         if (!SshEndpoint.TryFrom(node, out var endpoint))
-            throw new SshSessionException($"у узла «{node.Title}» не задан адрес SSH");
+            throw new SshSessionException(Localizer.F("Error.Ssh.NodeAddressMissing", ("node", node.Title)));
 
         var access = node.Ssh ?? new SshAccess();
         var policy = _hostKeyPolicy ?? SshHostKeyPolicy.From(access);

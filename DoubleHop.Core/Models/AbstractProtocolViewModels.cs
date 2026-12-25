@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using DoubleHop.Core.Enums;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Mvvm;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Models;
 
@@ -29,7 +30,7 @@ public abstract class AbstractProtocolViewModels: ObservableObject
     public Guid Id { get; set => SetProperty(ref field, value); } = Guid.NewGuid();
     public HealthState State { get; set => SetProperty(ref field, value); } = HealthState.Unknown;
     public TimeSpan? HealthTimeout { get; set => SetProperty(ref field, value); } 
-    public string Title { get; set => SetProperty(ref field, value); } = "Новый протокол";
+    public string Title { get; set => SetProperty(ref field, value); } = Localizer.T("Model.Protocol.NewTitle");
     public bool On { get; set => SetProperty(ref field, value); } = true;
 
     /// <summary>
@@ -46,7 +47,7 @@ public abstract class AbstractProtocolViewModels: ObservableObject
 
         if (Parent is not { } parent)
         {
-            reason = "Элемент не входит в проект";
+            reason = Localizer.T("Error.Node.NotInProject");
             return false;
         }
 
@@ -54,13 +55,13 @@ public abstract class AbstractProtocolViewModels: ObservableObject
         {
             if (node is TunnelViewModels tunnel && (tunnel.VpsA == this || tunnel.VpsB == this))
             {
-                reason = $"Элемент используется в туннеле «{tunnel.Title}» и не может быть удалён";
+                reason = Localizer.F("Error.Node.UsedByTunnel", ("tunnel", tunnel.Title));
                 return false;
             }
 
             if (node is AbstractServiceViewModels service && ReferenceEquals(service.ServiceRoute, this))
             {
-                reason = $"Элемент используется сервисом «{service.Title}» и не может быть удалён";
+                reason = Localizer.F("Error.Node.UsedByService", ("service", service.Title));
                 return false;
             }
         }

@@ -235,6 +235,73 @@ public sealed class LocalizationScannerTests
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) &&
                            !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
+    /// <summary>
+    /// Строки, которым кириллица разрешена по решению §11 задачи локализации.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Это не «белый список на честном слове», а четыре содержательные категории:
+    /// </para>
+    /// <list type="bullet">
+    /// <item>сгенерированное содержимое — то, что уезжает на узел в <c>start.sh</c>,
+    /// <c>compose.yaml</c> и <c>*.conf</c>: это артефакт развёртывания, а не интерфейс;</item>
+    /// <item><c>Slug.cs</c> — таблица транслитерации «а → a»: это данные, а не текст;</item>
+    /// <item><c>[Obsolete]</c> — сообщение компилятору, пользователь его не видит;</item>
+    /// <item><c>#region</c> и прочие директивы препроцессора — структура файла для редактора,
+    /// как и комментарии, которые сканер вырезает заранее.</item>
+    /// </list>
+    /// </remarks>
+    private static bool IsAllowedCyrillic(string fileName, string line) =>
+        fileName == "Slug.cs"
+        || line.TrimStart().StartsWith('#')
+        || line.Contains("builder.Append", StringComparison.Ordinal)
+        || line.Contains("AppendLine(", StringComparison.Ordinal)
+        || line.Contains("echo ", StringComparison.Ordinal)
+        || line.Contains("[ -n ", StringComparison.Ordinal)
+        || line.Contains("# Сгенерировано", StringComparison.Ordinal)
+        || line.Contains("[Obsolete(", StringComparison.Ordinal);
+
+    [Fact]
+    [Trait("Purpose", "В Core не осталось пользовательской кириллицы: весь видимый текст идёт из файла языка")]
+    public void CoreHasNoUserVisibleCyrillic()
+    {
+        var problems = new List<string>();
+
+        foreach (var path in CoreSourceFiles())
+        {
+            var fileName = Path.GetFileName(path);
+            var lines = StripComments(File.ReadAllText(path)).Split('\n');
+
+            for (var index = 0; index < lines.Length; ++index)
+            {
+                if (!HasCyrillic(lines[index]))
+                    continue;
+
+                if (IsAllowedCyrillic(fileName, lines[index]))
+                    continue;
+
+                problems.Add($"{fileName}:{index + 1}: {lines[index].Trim()}");
+            }
+        }
+
+        Assert.True(problems.Count == 0,
+            "в Core остались пользовательские русские строки:" + Environment.NewLine +
+            string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    [Trait("Purpose", "Сканер исключений не глушит проверку целиком: он видит и текст, и разрешённые строки")]
+    public void CoreCyrillicScannerDistinguishesAllowedLines()
+    {
+        // Разрешённые категории проходят…
+        Assert.True(IsAllowedCyrillic("MtprotoConfigBuilder.cs", "builder.AppendLine(\"# Сгенерировано DoubleHop\");"));
+        Assert.True(IsAllowedCyrillic("Slug.cs", "('а', \"a\"),"));
+        Assert.True(IsAllowedCyrillic("AbstractServiceViewModels.cs", "[Obsolete(\"Читается только из старых файлов\")]"));
+
+        // …а обычное сообщение — нет.
+        Assert.False(IsAllowedCyrillic("ConfigValidator.cs", "yield return Problem(\"не задан порт\", subject);"));
+    }
+
     /// <summary>Строковые литералы внутри атрибутов с указанным именем: <c>[DisplayName("…")]</c>.</summary>
     private static IEnumerable<string> AttributeLiterals(string text, string attribute) =>
         System.Text.RegularExpressions.Regex

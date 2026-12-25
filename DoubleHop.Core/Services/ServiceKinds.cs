@@ -12,6 +12,7 @@ using DoubleHop.Core.Enums;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Models.Sharing;
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Services;
 
@@ -127,7 +128,7 @@ public static class ServiceKinds
             DependsOn = context.Dependencies.ToArray(),
         },
         CreateShares = service => ShareFactory.ForLink(
-            "Ссылка для Telegram", ((MtProtoServiceViewModels)service).PublicLink),
+            Localizer.T("Share.Link.Telegram"), ((MtProtoServiceViewModels)service).PublicLink),
     };
 
     /// <summary>SOCKS5: 3proxy с логином и паролем, ключи не нужны.</summary>
@@ -149,7 +150,7 @@ public static class ServiceKinds
             DependsOn = context.Dependencies.ToArray(),
         },
         CreateShares = service => ShareFactory.ForLink(
-            "Ссылка SOCKS5", ((Sock5ServiceViewModels)service).PublicLink),
+            Localizer.T("Share.Link.Socks5"), ((Sock5ServiceViewModels)service).PublicLink),
     };
 
     /// <summary>VLESS + Reality: Xray без домена и сертификата, ключи не нужны.</summary>
@@ -171,7 +172,7 @@ public static class ServiceKinds
             DependsOn = context.Dependencies.ToArray(),
         },
         CreateShares = service => ShareFactory.ForLink(
-            "Ссылка VLESS", ((VlessProxyServiceViewModels)service).PublicLink),
+            Localizer.T("Share.Link.Vless"), ((VlessProxyServiceViewModels)service).PublicLink),
     };
 
     /// <summary>Адрес клиентской подсети AWG-сервиса так, как он записан в модели.</summary>
@@ -268,6 +269,5 @@ public static class ServiceKinds
     /// <summary>Шаг ключей Telegram, который обязан прийти протоколу, требующему ключей.</summary>
     private static TelegramKeysStep KeysOf(ServiceStepContext context) =>
         context.Keys ?? throw new InvalidOperationException(
-            $"протоколу {context.Service.Protocol} нужны внешние ключи Telegram, " +
-            "а сборщик пайпа не передал шаг ключей");
+            Localizer.F("Error.Keys.StepMissing", ("protocol", context.Service.Protocol)));
 }

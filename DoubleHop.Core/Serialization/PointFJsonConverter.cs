@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Serialization;
 
@@ -19,7 +20,7 @@ public sealed class PointFJsonConverter : JsonConverter<PointF>
     public override PointF Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.StartObject)
-            throw new JsonException($"Ожидался объект позиции {{ x, y }}, а получено {reader.TokenType}.");
+            throw new JsonException(Localizer.F("Error.Json.PositionExpected", ("token", reader.TokenType)));
 
         var x = 0f;
         var y = 0f;
@@ -45,11 +46,11 @@ public sealed class PointFJsonConverter : JsonConverter<PointF>
                     break;
 
                 default:
-                    throw new JsonException($"Неожиданный элемент {reader.TokenType} в позиции узла.");
+                    throw new JsonException(Localizer.F("Error.Json.PositionUnexpected", ("token", reader.TokenType)));
             }
         }
 
-        throw new JsonException("Неожиданный конец JSON при чтении позиции узла.");
+        throw new JsonException(Localizer.T("Error.Json.PositionEof"));
     }
 
     public override void Write(Utf8JsonWriter writer, PointF value, JsonSerializerOptions options)

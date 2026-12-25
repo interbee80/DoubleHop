@@ -5,6 +5,7 @@ using DoubleHop.Core.Deployment.Steps;
 using DoubleHop.Core.Enums;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Models.Sharing;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Services;
 
@@ -126,11 +127,10 @@ public sealed record ServiceKind
     /// <exception cref="InvalidOperationException">Сервис другого протокола.</exception>
     public T Service<T>(AbstractServiceViewModels service) where T : AbstractServiceViewModels =>
         service as T ?? throw new InvalidOperationException(
-            $"сервис «{service.Title}» имеет протокол {service.Protocol}, а ожидался {Protocol}");
+            Localizer.F("Error.Registry.ProtocolMismatch", ("service", service.Title), ("actual", service.Protocol), ("expected", Protocol)));
 }
 
 /// <summary>Ошибка «протокол не описан в реестре» — с подсказкой, что именно сделать.</summary>
 public sealed class ServiceKindMissingException(ProtocolType protocol)
     : DeploymentException(
-        $"протокол {protocol} не описан в реестре {nameof(ServiceKinds)}: добавьте строку в " +
-        "Core/Services/ServiceKinds.cs — без неё сервис нельзя ни развернуть, ни показать в меню");
+        Localizer.F("Error.Registry.ProtocolUnknown", ("protocol", protocol)));

@@ -7,6 +7,7 @@ using DoubleHop.Core.Deployment.Format;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Models.Sharing;
 
@@ -56,7 +57,7 @@ public static class ShareFactory
             var name = string.IsNullOrWhiteSpace(peer.Title) ? peer.Address : peer.Title.Trim();
             var file = $"doublehop-{Slug(service.AmneziaConfig.Interface)}-{Slug(name)}.conf";
 
-            shares.Add(new ConfigShare($"Конфиг Amnezia: {name}", config, file));
+            shares.Add(new ConfigShare(Localizer.F("Share.Config.Amnezia", ("name", name)), config, file));
             shares.Add(new QrCodeShare($"QR Amnezia: {name}", config));
         }
 
@@ -79,8 +80,8 @@ public static class ShareFactory
 
         return
         [
-            new LinkShare("Ссылка для Telegram", link),
-            new QrCodeShare("QR для Telegram", link),
+            new LinkShare(Localizer.T("Share.Link.Telegram"), link),
+            new QrCodeShare(Localizer.T("Share.Qr.Telegram"), link),
         ];
     }
 
