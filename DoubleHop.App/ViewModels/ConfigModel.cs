@@ -32,6 +32,13 @@ public sealed class ConfigModel : ObservableObject
     /// <summary>Значение по умолчанию: с какого отклика узел считается «медленным».</summary>
     public const double DefaultPingDegradedThresholdMs = 200;
 
+    /// <summary>Значение по умолчанию: как часто опрашивать загрузку узлов.</summary>
+    /// <remarks>
+    /// Двадцать секунд — компромисс: загрузка меняется медленнее отклика, а каждое измерение
+    /// это SSH-команда на узел, и частить незачем.
+    /// </remarks>
+    public const double DefaultResourceIntervalSeconds = 20;
+
     /// <summary>Единственный экземпляр настроек.</summary>
     public static ConfigModel Instance { get; } = new();
 
@@ -72,6 +79,30 @@ public sealed class ConfigModel : ObservableObject
         set => SetProperty(ref field, value);
     } = DefaultPingDegradedThresholdMs;
 
+    /// <summary>
+    /// Собирать ли загрузку узлов: процессор, память и диск.
+    /// </summary>
+    /// <remarks>
+    /// По умолчанию выключено: замер ходит на узел по SSH, а это заметно дороже простого
+    /// TCP-отклика, и нужно оно не всем. Включается галочкой в настройках.
+    /// </remarks>
+    [DisplayName("Config.Resource.Enabled.Title")]
+    [Description("Config.Resource.Enabled.Description")]
+    public bool ResourceMonitoringEnabled
+    {
+        get;
+        set => SetProperty(ref field, value);
+    }
+
+    /// <summary>Как часто опрашивать загрузку узлов.</summary>
+    [DisplayName("Config.Resource.Interval.Title")]
+    [Description("Config.Resource.Interval.Description")]
+    public double ResourceIntervalSeconds
+    {
+        get;
+        set => SetProperty(ref field, value);
+    } = DefaultResourceIntervalSeconds;
+
     /// <summary>Интервал опроса как время — то, чем пользуется опрос узлов.</summary>
     /// <remarks>
     /// Производное от <see cref="PingIntervalSeconds"/>: вводят секунды, а код работает
@@ -88,10 +119,19 @@ public sealed class ConfigModel : ObservableObject
     [JsonIgnore]
     public TimeSpan PingDegradedThreshold => TimeSpan.FromMilliseconds(PingDegradedThresholdMs);
 
+    /// <summary>Интервал опроса загрузки как время.</summary>
+    [JsonIgnore]
+    public TimeSpan ResourceInterval => TimeSpan.FromSeconds(ResourceIntervalSeconds);
+
     /// <summary>
     /// Снимок значений — им «Отмена» в окне настроек возвращает всё как было.
     /// </summary>
-    public Snapshot Capture() => new(PingIntervalSeconds, PingTimeoutSeconds, PingDegradedThresholdMs);
+    public Snapshot Capture() => new(
+        PingIntervalSeconds,
+        PingTimeoutSeconds,
+        PingDegradedThresholdMs,
+        ResourceMonitoringEnabled,
+        ResourceIntervalSeconds);
 
     /// <summary>Возвращает значения из снимка.</summary>
     public void Restore(Snapshot snapshot)
@@ -99,11 +139,15 @@ public sealed class ConfigModel : ObservableObject
         PingIntervalSeconds = snapshot.PingIntervalSeconds;
         PingTimeoutSeconds = snapshot.PingTimeoutSeconds;
         PingDegradedThresholdMs = snapshot.PingDegradedThresholdMs;
+        ResourceMonitoringEnabled = snapshot.ResourceMonitoringEnabled;
+        ResourceIntervalSeconds = snapshot.ResourceIntervalSeconds;
     }
 
     /// <summary>Значения настроек в том виде, в котором их вводит человек.</summary>
     public readonly record struct Snapshot(
         double PingIntervalSeconds,
         double PingTimeoutSeconds,
-        double PingDegradedThresholdMs);
+        double PingDegradedThresholdMs,
+        bool ResourceMonitoringEnabled,
+        double ResourceIntervalSeconds);
 }

@@ -27,9 +27,20 @@
         <KeyBinding Key="O" Modifiers="Control" Command="{x:Static local:MainWindow.OpenProjectCommand}"/>
     </Window.InputBindings>
 
-    <DockPanel>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        
         <!-- ================= глобальное меню ================= -->
-        <Menu DockPanel.Dock="Top" Style="{StaticResource AppMenu}">
+        <Menu Grid.Column="0" Grid.Row="0" Style="{StaticResource AppMenu}">
             <MenuItem x:Name="FileMenu" Header="{loc:Tr Main.Menu.File}" Style="{StaticResource MenuBarItem}"
                       SubmenuOpened="OnFileMenuOpened">
                 <MenuItem Header="{loc:Tr Main.Menu.File.Save}" InputGestureText="Ctrl+S"
@@ -65,9 +76,41 @@
                 <MenuItem Header="{loc:Tr Main.Menu.Pipe.Check}" Click="OnPipeCheckClick"/>
             </MenuItem>
         </Menu>
+        
+        <!-- ================= доонат, язык ================= -->
+        <StackPanel Orientation="Horizontal"
+                    Background="{StaticResource PanelBrush}"
+                    Grid.Column="1" Grid.Row="0" Grid.RowSpan="2">
+            <Button x:Name="LanguageButton" Style="{StaticResource MiniIconButton}"
+                    Width="36" Height="36"
+                    Click="OnLanguageButtonClick"
+                    ToolTip="{loc:Tr Language.Tooltip}"
+                    AutomationProperties.Name="{loc:Tr Language.Tooltip}"
+                    AutomationProperties.AutomationId="LanguageButton">
+                <Border x:Name="LanguageFlag" Width="32" Height="24" CornerRadius="2" ClipToBounds="True">
+                    <TextBlock x:Name="LanguageLetters" Text="EN" FontSize="8" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </Button>
+
+            <Button x:Name="DonateButton" Style="{StaticResource MiniIconButton}"
+                    Width="36" Height="36"
+                    Margin="0,0,2,0"
+                    Click="OnDonateButtonClick"
+                    ToolTip="{loc:Tr Donate.Tooltip}"
+                    AutomationProperties.Name="{loc:Tr Donate.Tooltip}"
+                    AutomationProperties.AutomationId="DonateButton">
+                <controls:AnimatedSprite Width="32" Height="32" CornerRadius="3"
+                                         Sheet="pack://application:,,,/DoubleHop2;component/Resources/donatesprite.png"
+                                         FrameWidth="32" FrameHeight="32"
+                                         Columns="6" FrameCount="36"/>
+            </Button>
+        </StackPanel>
 
         <!-- ================= панель инструментов ================= -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
+        <Border 
+            Grid.Column="0" Grid.Row="1"
+            Background="{StaticResource PanelBrush}"
                 BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,0,0,1" Padding="16,10">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
@@ -80,69 +123,36 @@
                         <TextBlock Text="{Binding SubTitleLine}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"/>
                     </StackPanel>
                 </StackPanel>
-
-                <!-- Выбор языка: флаг 16×16 из файла языка, по клику — список всех загруженных
-                     языков. Смена применяется сразу ко всем открытым окнам: подписи привязаны
-                     к общему синглтону Loc и перечитываются по событию смены языка. -->
-                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right"
-                            VerticalAlignment="Center">
-                    
-                    <Button x:Name="LanguageButton" Style="{StaticResource MiniIconButton}"
-                            Width="36" Height="36"
-                            Click="OnLanguageButtonClick"
-                            ToolTip="{loc:Tr Language.Tooltip}"
-                            AutomationProperties.Name="{loc:Tr Language.Tooltip}"
-                            AutomationProperties.AutomationId="LanguageButton">
-                        <Border x:Name="LanguageFlag" Width="32" Height="32" CornerRadius="2" ClipToBounds="True">
-                            <TextBlock x:Name="LanguageLetters" Text="EN" FontSize="8" FontWeight="Bold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </Button>
-                    <!-- Донат: одна картинка на 36 кадров (6×6 по 32×32), кадры идут слева
-                         направо, сверху вниз. Клик открывает список платформ, выбор
-                         открывает сайт в браузере по умолчанию. -->
-                    <Button x:Name="DonateButton" Style="{StaticResource MiniIconButton}"
-                            Width="36" Height="36"
-                            Margin="0,0,2,0"
-                            Click="OnDonateButtonClick"
-                            ToolTip="{loc:Tr Donate.Tooltip}"
-                            AutomationProperties.Name="{loc:Tr Donate.Tooltip}"
-                            AutomationProperties.AutomationId="DonateButton">
-                        <controls:AnimatedSprite Width="32" Height="32" CornerRadius="3"
-                                                 Sheet="pack://application:,,,/DoubleHop2;component/Resources/donatesprite.png"
-                                                 FrameWidth="32" FrameHeight="32"
-                                                 Columns="6" FrameCount="36"/>
-                    </Button>
-
-
-                </StackPanel>
+                
             </DockPanel>
         </Border>
 
-        <!-- ================= статус-бар ================= -->
-        <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
-                BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,1,0,0" Padding="16,6">
-            <DockPanel>
-                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource TextMutedBrush}" FontSize="11"/>
-                <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="11"
-                           Foreground="{StaticResource TextDimBrush}">
-                    <Run Text="{Binding EnvironmentInfo, Mode=OneWay}"/>
-                    <Run Text="  ·  "/>
-                    <Run Text="{Binding StorePath, Mode=OneWay}"/>
-                </TextBlock>
-            </DockPanel>
-        </Border>
-
-        <Grid>
+        <!-- ================= центральная панель ================= -->
+        <Grid Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="300" MinWidth="250"/>
+                <ColumnDefinition Width="4"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="450"/>
+                <ColumnDefinition Width="4"/>
+                <ColumnDefinition Width="300" MinWidth="300"/>
             </Grid.ColumnDefinitions>
+            
+            
+            <GridSplitter Grid.Column="1" Width="4" VerticalAlignment="Stretch" 
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          Background="{StaticResource EdgeBrush}"/>
+            
+            
+            <GridSplitter Grid.Column="3" Width="4" VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          Background="{StaticResource EdgeBrush}"/>
 
             <!-- ================= левая колонка ================= -->
-            <Border Grid.Column="0" Background="{StaticResource PanelBrush}"
-                    BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,0,1,0">
+            <Border Grid.Column="0" 
+                    Background="{StaticResource PanelBrush}"
+                    BorderBrush="{StaticResource EdgeBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -169,7 +179,7 @@
             </Border>
 
             <!-- ================= центр: карта + журнал ================= -->
-            <Grid Grid.Column="1">
+            <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="4"/>
@@ -225,7 +235,7 @@
             </Grid>
 
             <!-- ================= правая колонка: свойства выбранного ================= -->
-            <Border Grid.Column="2" Background="{StaticResource PanelBrush}"
+            <Border Grid.Column="4" Background="{StaticResource PanelBrush}"
                     BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
                 <ScrollViewer>
                     <controls:EditProtocolControl
@@ -234,6 +244,22 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-    </DockPanel>
+        
+        <!-- ================= статус-бар ================= -->
+        <Border 
+            Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="2"
+            Background="{StaticResource PanelBrush}"
+            BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,1,0,0" Padding="16,6">
+            <DockPanel>
+                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource TextMutedBrush}" FontSize="11"/>
+                <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" FontSize="11"
+                           Foreground="{StaticResource TextDimBrush}">
+                    <Run Text="{Binding EnvironmentInfo, Mode=OneWay}"/>
+                    <Run Text="  ·  "/>
+                    <Run Text="{Binding StorePath, Mode=OneWay}"/>
+                </TextBlock>
+            </DockPanel>
+        </Border>
+    </Grid>
 
 </Window>

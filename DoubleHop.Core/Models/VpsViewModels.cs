@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 using DoubleHop.Core.Enums;
+using DoubleHop.Core.Monitoring;
 
 namespace DoubleHop.Core.Models;
 
@@ -9,6 +10,16 @@ namespace DoubleHop.Core.Models;
 public class VpsViewModels: AbstractProtocolViewModels, IServiceRoute
 {
     public override ProtocolType Protocol => ProtocolType.Vps;
+
+    /// <summary>
+    /// Последняя измеренная загрузка узла; <c>null</c> — ещё не измерялась.
+    /// </summary>
+    /// <remarks>
+    /// Это состояние сеанса, а не данные проекта: в файл не сохраняется, потому что после
+    /// перезапуска оно уже неверно. Заполняется опросом узлов, когда он включён в настройках.
+    /// </remarks>
+    [JsonIgnore]
+    public NodeResources? Resources { get; set => SetProperty(ref field, value); }
 
     /// <summary>Публичный адрес (IP или DDNS): на него смотрят клиенты (A) или промежуточный узел (B).</summary>
     [DisplayName("Model.Vps.PublicAddress.Title")]

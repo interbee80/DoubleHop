@@ -11,6 +11,10 @@
     "Config.Ping.Interval.Title": "Polling interval (sec)",
     "Config.Ping.Timeout.Description": "A node that does not answer in time is considered Offline",
     "Config.Ping.Timeout.Title": "Check duration (sec)",
+    "Config.Resource.Enabled.Description": "CPU, memory and disk usage over SSH. Off by default: each measurement is an SSH command",
+    "Config.Resource.Enabled.Title": "Collect node load",
+    "Config.Resource.Interval.Description": "How often CPU, memory and disk are measured. 20 seconds by default",
+    "Config.Resource.Interval.Title": "Load polling interval (sec)",
     "Control.Action.CreatePeer": "Create peer",
     "Control.Action.GeneratePreshared": "Generate PresharedKey",
     "Control.Action.NewPrivateKey": "Generate a new private key",
@@ -354,7 +358,9 @@
     "Settings.Button.Cancel": "Cancel",
     "Settings.Button.Save": "Save",
     "Settings.Polling.Hint": "A node is checked by connecting to its SSH port: the time until the connection is the latency shown on the card. New values apply right after saving.",
+    "Settings.Resources.Hint": "Load is measured over SSH with one command, so the interval is longer than the ping interval. CPU usage appears from the second measurement: it is computed as the difference between two samples",
     "Settings.Section.Polling": "NODE POLLING",
+    "Settings.Section.Resources": "NODE LOAD",
     "Settings.Title": "Settings",
     "Share.Button.Copy": "Copy",
     "Share.Button.CopyData": "Copy the data",
@@ -552,6 +558,7 @@
     "Validation.Number.Range": "Allowed from {min} to {max}",
     "Validation.PingDegraded": "Threshold — from 0 to 10000 ms",
     "Validation.PingInterval": "Interval — from 1 to 3600 s",
-    "Validation.PingTimeout": "Timeout — from 0.1 to 60 s"
+    "Validation.PingTimeout": "Timeout — from 0.1 to 60 s",
+    "Validation.ResourceInterval": "Interval — from 5 to 3600 s"
   }
 }
