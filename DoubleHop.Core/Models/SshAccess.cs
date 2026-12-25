@@ -6,7 +6,13 @@ using DoubleHop.Core.Security;
 
 namespace DoubleHop.Core.Models;
 
-/// <summary>Параметры SSH-доступа к узлу. Пароль хранится как DPAPI-блоб.</summary>
+/// <summary>Параметры SSH-доступа к узлу.</summary>
+/// <remarks>
+/// Пароли пока хранятся обычными строками: инфраструктура закрытия секретов
+/// (<see cref="DoubleHop.Core.Security.SecretBox"/>, <see cref="ProtectedString"/>) готова,
+/// но к этим полям ещё не подключена — подключение меняет формат файла проекта и требует
+/// переноса уже сохранённых проектов.
+/// </remarks>
 [Description(Descriptions.Types.Ssh)]
 public sealed class SshAccess: ObservableObject
 {
@@ -32,7 +38,12 @@ public sealed class SshAccess: ObservableObject
     [Description(Descriptions.Ssh.PrivateKeyPath)]
     public string PrivateKeyPath { get; set => SetProperty(ref field, value); } = "";
 
-    /// <summary>Пароль (или парольная фраза ключа), зашифрованный DPAPI.</summary>
+    /// <summary>Пароль (или парольная фраза приватного ключа).</summary>
+    /// <remarks>
+    /// Сейчас — открытая строка в файле проекта (см. примечание к классу). Когда поле
+    /// переедет на <see cref="DoubleHop.Core.Security.ProtectedString"/>, здесь будет
+    /// пейлоад вида <c>dpapi:</c> на Windows и <c>keystore:</c>/<c>keychain:</c> на мобильных.
+    /// </remarks>
     [DisplayName("Model.Ssh.Password.Title")]
     [Description(Descriptions.Ssh.Password)]
     public string Password { get; set => SetProperty(ref field, value); } = "";
