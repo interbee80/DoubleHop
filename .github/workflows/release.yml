@@ -1,0 +1,287 @@
+name: Release
+
+# Релиз собирается по тегу вида v1.0.0 либо вручную («Run workflow» с версией).
+# Пока тесты не зелёные, публикация не начинается: релиз с падающими тестами не нужен.
+#
+# В релиз идут ЧЕТЫРЕ архива: две архитектуры × два вида сборки.
+#   * self-contained      — со встроенным .NET, на ПК ничего ставить не нужно (~140-150 МБ);
+#   * framework-dependent — требует .NET Desktop Runtime 10.0 нужной разрядности (~10 МБ).
+#   * x64 — обычная 64-битная Windows; x86 — 32-битная Windows или особые случаи.
+#
+# Внутри inline-PowerShell ниже намеренно нет ни одного не-ASCII символа: на Windows-раннере
+# скрипт может приехать в другой кодировке, и кириллица в нём ломает разбор. Русский текст
+# для заметок к релизу лежит отдельным файлом .github/release-notes.md и подставляется как есть.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версия без префикса v, например 1.0.0'
+        required: true
+        type: string
+      prerelease:
+        description: 'Опубликовать как pre-release'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  test:
+    name: Сборка и тесты
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            DoubleHop.App/DoubleHop.App.csproj
+            DoubleHop.Core/DoubleHop.Core.csproj
+            tests/DoubleHop.Tests/DoubleHop.Tests.csproj
+
+      # Именно решение, а не только проект тестов: сборка тестов не компилирует
+      # DoubleHop.App, и ошибки разметки остались бы незамеченными.
+      - name: Сборка решения
+        run: dotnet build DoubleHop.slnx -c Release
+
+      # Тесты читают XAML и файлы языков прямо с диска, поэтому запускаются из репозитория.
+      - name: Тесты
+        run: dotnet test tests/DoubleHop.Tests --no-build -c Release
+
+  publish:
+    name: Публикация и релиз
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            DoubleHop.App/DoubleHop.App.csproj
+            DoubleHop.Core/DoubleHop.Core.csproj
+            tests/DoubleHop.Tests/DoubleHop.Tests.csproj
+
+      - name: Версия из тега
+        id: version
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $raw = if ($env:EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_VERSION } else { $env:REF_NAME }
+
+          if ([string]::IsNullOrWhiteSpace($raw)) {
+            throw 'cannot determine version: neither a tag nor an input version is set'
+          }
+
+          $version = $raw.Trim().TrimStart('v')
+
+          if (-not $version) {
+            throw 'cannot determine version: the value is empty after removing the v prefix'
+          }
+
+          $tag = if ($env:EVENT_NAME -eq 'workflow_dispatch') { "v$version" } else { $env:REF_NAME }
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "version=$version tag=$tag"
+
+      # Четыре варианта одной публикацией в цикле: x64 и x86, каждый со встроенным .NET
+      # и без него. Каждый шаг проверяется по $LASTEXITCODE: иначе неудача одного из них
+      # могла бы затереться следующим запуском dotnet.
+      - name: Публикация — четыре варианта
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $variants = @(
+            @{ Rid = 'win-x64'; SelfContained = 'true';  Dir = 'publish/x64-self' },
+            @{ Rid = 'win-x64'; SelfContained = 'false'; Dir = 'publish/x64-fx' },
+            @{ Rid = 'win-x86'; SelfContained = 'true';  Dir = 'publish/x86-self' },
+            @{ Rid = 'win-x86'; SelfContained = 'false'; Dir = 'publish/x86-fx' }
+          )
+
+          foreach ($variant in $variants) {
+            dotnet publish DoubleHop.App/DoubleHop.App.csproj `
+              -c Release `
+              -r $variant.Rid `
+              --self-contained $variant.SelfContained `
+              -p:Version=$env:VERSION `
+              -p:ContinuousIntegrationBuild=true `
+              -o $variant.Dir
+
+            if ($LASTEXITCODE -ne 0) {
+              throw "publish failed: $($variant.Rid) self-contained=$($variant.SelfContained)"
+            }
+
+            Write-Host "published $($variant.Rid) self-contained=$($variant.SelfContained)"
+          }
+
+      # Папка Languages копируется как Content. Если её потеряют при правке csproj,
+      # релиз должен упасть здесь, а не оказаться в руках пользователя без переводов.
+      # Разрядность проверяется по PE-заголовку exe: так видно, что архивы действительно
+      # разной архитектуры, а не четыре копии одного и того же.
+      - name: Проверка вариантов
+        shell: pwsh
+        run: |
+          function Get-PeMachine([string]$path) {
+            $bytes = [IO.File]::ReadAllBytes($path)
+            $offset = [BitConverter]::ToInt32($bytes, 0x3C)
+            [BitConverter]::ToUInt16($bytes, $offset + 4)
+          }
+
+          $expected = @{ 'win-x64' = 0x8664; 'win-x86' = 0x014C }
+
+          $variants = @(
+            @{ Rid = 'win-x64'; SelfContained = 'true';  Dir = 'publish/x64-self' },
+            @{ Rid = 'win-x64'; SelfContained = 'false'; Dir = 'publish/x64-fx' },
+            @{ Rid = 'win-x86'; SelfContained = 'true';  Dir = 'publish/x86-self' },
+            @{ Rid = 'win-x86'; SelfContained = 'false'; Dir = 'publish/x86-fx' }
+          )
+
+          foreach ($variant in $variants) {
+            $label = "$($variant.Rid) self-contained=$($variant.SelfContained)"
+
+            foreach ($file in @('DoubleHop2.exe', 'Languages/en.json', 'Languages/ru.json')) {
+              if (-not (Test-Path (Join-Path $variant.Dir $file))) {
+                throw "missing in $($variant.Dir): $file"
+              }
+            }
+
+            $machine = Get-PeMachine (Join-Path $variant.Dir 'DoubleHop2.exe')
+            if ($machine -ne $expected[$variant.Rid]) {
+              throw "$($variant.Dir): wrong architecture 0x$('{0:X4}' -f $machine), expected $($variant.Rid)"
+            }
+
+            $hostfxr = Test-Path (Join-Path $variant.Dir 'hostfxr.dll')
+            if ($variant.SelfContained -eq 'true' -and -not $hostfxr) {
+              throw "$($variant.Dir): self-contained build has no hostfxr.dll"
+            }
+            if ($variant.SelfContained -eq 'false' -and $hostfxr) {
+              throw "$($variant.Dir): framework-dependent build contains the runtime"
+            }
+
+            $size = (Get-ChildItem $variant.Dir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
+            Write-Host ("{0}: {1:N1} MB" -f $label, $size)
+          }
+
+      - name: Архивы и контрольные суммы
+        id: package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $variants = @(
+            @{ Dir = 'publish/x64-self'; Suffix = 'win-x64-self-contained';      Key = 'self64' },
+            @{ Dir = 'publish/x64-fx';   Suffix = 'win-x64-framework-dependent'; Key = 'fx64' },
+            @{ Dir = 'publish/x86-self'; Suffix = 'win-x86-self-contained';      Key = 'self86' },
+            @{ Dir = 'publish/x86-fx';   Suffix = 'win-x86-framework-dependent'; Key = 'fx86' }
+          )
+
+          foreach ($variant in $variants) {
+            $zip = "DoubleHop-$env:VERSION-$($variant.Suffix).zip"
+            Compress-Archive -Path "$($variant.Dir)/*" -DestinationPath $zip -CompressionLevel Optimal
+
+            $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            $size = [Math]::Round((Get-Item $zip).Length / 1MB, 1)
+
+            "sha_$($variant.Key)=$hash" >> $env:GITHUB_OUTPUT
+            "size_$($variant.Key)=$size" >> $env:GITHUB_OUTPUT
+
+            Write-Host ("{0} -> {1} ({2} MB) sha256 {3}" -f $variant.Dir, $zip, $size, $hash)
+          }
+
+      # Текст заметок берётся из файла репозитория: правки не требуют трогать workflow.
+      - name: Текст релиза
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SIZE_SELF64: ${{ steps.package.outputs.size_self64 }}
+          SHA_SELF64: ${{ steps.package.outputs.sha_self64 }}
+          SIZE_FX64: ${{ steps.package.outputs.size_fx64 }}
+          SHA_FX64: ${{ steps.package.outputs.sha_fx64 }}
+          SIZE_SELF86: ${{ steps.package.outputs.size_self86 }}
+          SHA_SELF86: ${{ steps.package.outputs.sha_self86 }}
+          SIZE_FX86: ${{ steps.package.outputs.size_fx86 }}
+          SHA_FX86: ${{ steps.package.outputs.sha_fx86 }}
+        run: |
+          $notes = Get-Content '.github/release-notes.md' -Raw -Encoding utf8
+
+          $notes = $notes.Replace('__VERSION__', $env:VERSION)
+          $notes = $notes.Replace('__SIZE_SELF64__', $env:SIZE_SELF64)
+          $notes = $notes.Replace('__SHA_SELF64__', $env:SHA_SELF64)
+          $notes = $notes.Replace('__SIZE_FX64__', $env:SIZE_FX64)
+          $notes = $notes.Replace('__SHA_FX64__', $env:SHA_FX64)
+          $notes = $notes.Replace('__SIZE_SELF86__', $env:SIZE_SELF86)
+          $notes = $notes.Replace('__SHA_SELF86__', $env:SHA_SELF86)
+          $notes = $notes.Replace('__SIZE_FX86__', $env:SIZE_FX86)
+          $notes = $notes.Replace('__SHA_FX86__', $env:SHA_FX86)
+
+          $notes | Set-Content -Path 'release-notes.md' -Encoding utf8
+          Write-Host "notes: $((Get-Content 'release-notes.md').Count) lines"
+
+      - name: Создание релиза
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TARGET_SHA: ${{ github.sha }}
+          FORCE_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          $assets = @(
+            "DoubleHop-$env:VERSION-win-x64-self-contained.zip",
+            "DoubleHop-$env:VERSION-win-x64-framework-dependent.zip",
+            "DoubleHop-$env:VERSION-win-x86-self-contained.zip",
+            "DoubleHop-$env:VERSION-win-x86-framework-dependent.zip"
+          )
+
+          foreach ($asset in $assets) {
+            if (-not (Test-Path $asset)) { throw "missing release asset: $asset" }
+          }
+
+          $arguments = @('release', 'create', $env:TAG) + $assets + @(
+            '--title', "DoubleHop $($env:VERSION)",
+            '--notes-file', 'release-notes.md'
+          )
+
+          # When triggered by a tag, the tag already exists and gh binds the release to it.
+          # On a manual run there is no tag yet: gh creates it from the current commit.
+          $exists = git tag --list $env:TAG
+          if (-not $exists) {
+            $arguments += @('--target', $env:TARGET_SHA)
+          }
+
+          # Versions like v1.0.0-beta.1, or an explicit pre-release checkbox.
+          if ($env:TAG.Contains('-') -or $env:FORCE_PRERELEASE -eq 'true') {
+            $arguments += '--prerelease'
+          }
+
+          gh @arguments
+          Write-Host "release $($env:TAG) created"

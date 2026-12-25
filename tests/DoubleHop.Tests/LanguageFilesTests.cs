@@ -77,6 +77,32 @@ public sealed class LanguageFilesTests
         Assert.Contains("ru", codes);
     }
 
+    [Fact]
+    [Trait("Purpose", "Файлы языков объявлены как Content с копированием в вывод и publish: иначе релиз уедет без переводов")]
+    public void ProjectCopiesLanguageFilesToOutputAndPublish()
+    {
+        var project = Path.Combine(RepositoryLayout.Root, "DoubleHop.App", "DoubleHop.App.csproj");
+        var text = File.ReadAllText(project);
+
+        // Именно Content, а не Resource: Resource вшивается в сборку и снаружи не читается,
+        // а язык должен добавляться файлом в папку рядом с exe, без пересборки.
+        var item = Regex.Match(text, @"<Content[^>]*Include=""Languages[^""]*""[^>]*>", RegexOptions.Singleline);
+
+        Assert.True(item.Success,
+            "в DoubleHop.App.csproj нет Content-элемента для папки Languages — языки не попадут ни в сборку, ни в релиз");
+
+        var attributes = item.Value;
+
+        Assert.True(attributes.Contains("*.json", StringComparison.Ordinal),
+            "Content для Languages должен охватывать *.json: " + attributes);
+
+        Assert.True(attributes.Contains("CopyToOutputDirectory", StringComparison.Ordinal),
+            "Content для Languages должен копироваться в выходной каталог: " + attributes);
+
+        Assert.True(attributes.Contains("CopyToPublishDirectory", StringComparison.Ordinal),
+            "Content для Languages должен копироваться в publish — иначе релизный архив будет без переводов: " + attributes);
+    }
+
     [Theory]
     [Trait("Purpose", "Метаданные языка заполнены: код совпадает с файлом, есть самоназвание и правило числа")]
     [InlineData("en", "English", PluralRules.OneOther)]

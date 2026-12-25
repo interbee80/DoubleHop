@@ -92,6 +92,28 @@ Adding a new language needs no programming — see "Localization files" in part 
 "File" → "Settings…": node polling interval, answer timeout and the "degraded" response
 threshold. Values are range-checked as you type; changes apply right after saving.
 
+## Install
+
+Ready-to-run builds are on the **Releases** page. Every release ships four archives:
+two architectures × two build kinds.
+
+| Archive | Size | Requires on the PC |
+|---|---|---|
+| `DoubleHop-<version>-win-x64-self-contained.zip` | ~150 MB | **nothing** — the .NET runtime is bundled |
+| `DoubleHop-<version>-win-x64-framework-dependent.zip` | ~10 MB | .NET Desktop Runtime 10.0 **x64** |
+| `DoubleHop-<version>-win-x86-self-contained.zip` | ~140 MB | **nothing** — the .NET runtime is bundled |
+| `DoubleHop-<version>-win-x86-framework-dependent.zip` | ~10 MB | .NET Desktop Runtime 10.0 **x86** |
+
+Most users want **x64** — a regular 64-bit Windows. Take **x86** for 32-bit Windows or when a
+32-bit process is required for other reasons.
+
+Take **self-contained** if you do not want to install anything. If .NET Desktop Runtime 10.0 is
+already installed, take **framework-dependent**: it is more than ten times smaller, and runtime
+updates arrive system-wide. The runtime bitness must match the archive bitness: a 32-bit build
+does not start on an x64 runtime.
+
+Unzip into any folder and run `DoubleHop2.exe`; no installation step is needed.
+
 ## Requirements
 
 - **Application:** Windows, .NET 10 SDK (WPF).
