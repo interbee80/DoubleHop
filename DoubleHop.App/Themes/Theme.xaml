@@ -15,15 +15,16 @@
     <Color x:Key="ColorCardActive">#2E3646</Color>
     <Color x:Key="ColorEdge">#2A2F3A</Color>
     <Color x:Key="ColorText">#E6EAF2</Color>
-    <Color x:Key="ColorMuted">#8A93A6</Color>
-    <Color x:Key="ColorDim">#5A6272</Color>
+    <Color x:Key="ColorMuted">#ACE1AF</Color>
+    <Color x:Key="ColorDim">#FBBF24</Color>
+    <Color x:Key="ColorHint">#D8D8D8</Color>
 
     <!-- семантика -->
     <Color x:Key="ColorAccent">#4F8CFF</Color>
     <Color x:Key="ColorPrimary">#2B5FD9</Color>
     <Color x:Key="ColorPrimaryHover">#3D74F0</Color>
     <Color x:Key="ColorSuccess">#4ADE80</Color>
-    <Color x:Key="ColorWarning">#FBBF24</Color>
+    <Color x:Key="ColorWarning">#F77900</Color>
     <Color x:Key="ColorDanger">#F87171</Color>
     <Color x:Key="ColorUnknown">#64748B</Color>
     
@@ -41,7 +42,8 @@
     <SolidColorBrush x:Key="EdgeBrush" Color="{StaticResource ColorEdge}"/>
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource ColorText}"/>
     <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource ColorMuted}"/>
-    <SolidColorBrush x:Key="TextDimBrush" Color="{StaticResource ColorWarning}"/>
+    <SolidColorBrush x:Key="TextDimBrush" Color="{StaticResource ColorDim}"/>
+    <SolidColorBrush x:Key="TextHintBrush" Color="{StaticResource ColorHint}"/>
 
     <!-- кисти семантики -->
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource ColorAccent}"/>

@@ -247,7 +247,7 @@
         
         <!-- ================= статус-бар ================= -->
         <Border 
-            Grid.Column="0" Grid.Row="3"
+            Grid.Column="0" Grid.Row="3" Grid.ColumnSpan="2"
             Background="{StaticResource PanelBrush}"
             BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,1,0,0" Padding="16,6">
             <DockPanel>
