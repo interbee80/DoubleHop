@@ -94,7 +94,7 @@ public sealed class TproxyServiceStep : AbstractPipeStep
 
         await docker.RunAsync(
             $"mkdir -p {RemotePath.Quote(plan.DataDirectory)} {RemotePath.Quote($"{plan.DataDirectory}/site")}",
-            _options.CommandTimeout, "не удалось создать каталог сервиса", cancellationToken).ConfigureAwait(false);
+            _options.CommandTimeout, Localizer.T("Steps.Error.DirFailed"), cancellationToken).ConfigureAwait(false);
 
         // Файлы конфигурации пишем, только когда содержимое отличается: их немного,
         // а расхождение с моделью — самая частая причина «почему не так, как настроено».
@@ -117,9 +117,7 @@ public sealed class TproxyServiceStep : AbstractPipeStep
                 var logs = await docker.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
 
                 throw new DeploymentException(
-                    $"контейнер {container} на узле «{_node.Title}» завершился сразу после запуска" +
-                    (logs.Length > 0 ? $": {logs}" : ". Вывода в журнале нет") +
-                    $". Смотрите {plan.DataDirectory} и логи Caddy в выводе контейнера");
+                    Localizer.F("Steps.Common.ContainerExited", ("container", container), ("node", _node.Title), ("logs", logs.Length > 0 ? ": " + logs : ". " + Localizer.T("Steps.Error.NoLogs"))) + Localizer.F("Steps.TproxyService.ContainerExitedHint", ("dir", plan.DataDirectory)));
             }
         }
 
@@ -130,21 +128,23 @@ public sealed class TproxyServiceStep : AbstractPipeStep
         // Прямой режим портов не пробрасывает: контейнер в сети узла слушает 443 и 80 сам,
         // и это единственные порты, которые видит клиент (и проверка домена).
         var applied = plan.Direct
-            ? $"домен {plan.Hostname}, порты {plan.HttpsPort} (HTTPS) и {plan.HttpPort} (HTTP) на узле"
-            : $"домен {plan.Hostname}, порты " +
-              $"{plan.HttpsPort} → B:{plan.HttpsTargetPort} (HTTPS) и " +
-              $"{plan.HttpPort} → B:{plan.HttpTargetPort} (HTTP)";
+            ? Localizer.F("Steps.TproxyService.AppliedDirect",
+                ("hostname", plan.Hostname), ("httpsPort", plan.HttpsPort), ("httpPort", plan.HttpPort))
+            : Localizer.F("Steps.TproxyService.AppliedTunnel",
+                ("hostname", plan.Hostname),
+                ("httpsPort", plan.HttpsPort), ("httpsTargetPort", plan.HttpsTargetPort),
+                ("httpPort", plan.HttpPort), ("httpTargetPort", plan.HttpTargetPort));
 
         if (Pulled)
-            applied += ", образ скачан";
+            applied += Localizer.T("Steps.Common.ImagePulled");
 
         if (filesUpdated || keysUpdated)
-            applied += ", конфиг обновлён";
+            applied += Localizer.T("Steps.Common.ConfigUpdated");
 
         if (recreated)
-            applied += ", контейнер пересоздан";
+            applied += Localizer.T("Steps.Common.ContainerRecreated");
 
-        Result = $"tproxy на «{_node.Title}»: {applied}";
+        Result = Localizer.F("Steps.TproxyService.Result", ("node", _node.Title), ("applied", applied));
     }
 
     /// <summary>Публичный адрес узла: нужен mtproto-proxy для регистрации за NAT.</summary>
@@ -170,8 +170,7 @@ public sealed class TproxyServiceStep : AbstractPipeStep
         CancellationToken cancellationToken)
     {
         var keys = _keys.Keys ?? throw new DeploymentException(
-            "внешние ключи Telegram не получены: шаг «Внешние ключи Telegram» не передал данные. " +
-            "Смотрите ошибку на этом шаге — без ключей прокси не поднимется");
+            Localizer.T("Steps.Error.KeysMissing"));
 
         var secret = await docker
             .WriteIfChangedAsync($"{plan.DataDirectory}/{Consts.Files.ProxySecret}", keys.Secret, cancellationToken)

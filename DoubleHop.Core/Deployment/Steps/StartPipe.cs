@@ -55,12 +55,12 @@ public class StartPipe: AbstractPipeStep
         var steps = AllSteps();
 
         if (steps.Any(step => step.IsRunning))
-            throw new DeploymentException("У пайпа сейчас есть запущенные шаги");
+            throw new DeploymentException(Localizer.T("Steps.StartPipe.Busy"));
 
         lock (_runPipeLocker)
         {
             if (steps.Any(step => step.IsRunning))
-                throw new DeploymentException("У пайпа сейчас есть запущенные шаги");
+                throw new DeploymentException(Localizer.T("Steps.StartPipe.Busy"));
 
             // Сначала сбрасываем весь граф, потом запускаем: иначе шаг, чьи зависимости
             // ещё в старом статусе, стартовал бы по чужому событию.

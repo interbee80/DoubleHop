@@ -364,7 +364,7 @@ public class DirectServicesTests
         var keys = steps.OfType<TelegramKeysStep>().Single();
         var serviceStep = steps.OfType<MtProtoServiceStep>().Single();
 
-        Assert.True(keys.Title.Contains("узел «VPS»", StringComparison.Ordinal),
+        Assert.True(keys.Title.Contains("node «VPS»", StringComparison.Ordinal),
             "ключи качаются на узле прямого сервиса: " + keys.Title);
         Assert.True(serviceStep.DependsOn.Any(step => ReferenceEquals(step, keys)),
             "шаг сервиса ждёт ключи Telegram");

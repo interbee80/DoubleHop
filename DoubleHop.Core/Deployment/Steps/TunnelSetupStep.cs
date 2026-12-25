@@ -89,7 +89,7 @@ public sealed class TunnelSetupStep : AbstractPipeStep
         var problems = TunnelConfigBuilder.Validate(_tunnel);
 
         if (problems.Count > 0)
-            throw new DeploymentException("туннель не настроен: " + string.Join("; ", problems));
+            throw new DeploymentException(Localizer.T("Steps.TunnelSetup.NotConfigured") + string.Join("; ", problems));
 
         var plan = TunnelConfigBuilder.Build(_tunnel, _options.DirectoryRoot, _clientSubnets);
 
@@ -125,8 +125,7 @@ public sealed class TunnelSetupStep : AbstractPipeStep
         {
             HandshakeA = Handshake(probeA);
             HandshakeB = Handshake(probeB);
-            Result = $"{plan.Interface} уже поднят, handshake {Ago(HandshakeB)} " +
-                     $"({DefinitionSummary(plan)})";
+            Result = Localizer.F("Steps.TunnelSetup.AlreadyUp", ("interface", plan.Interface), ("ago", Ago(HandshakeB)), ("summary", DefinitionSummary(plan)));
             return;
         }
 
@@ -161,22 +160,26 @@ public sealed class TunnelSetupStep : AbstractPipeStep
             var logsA = await dockerA.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
             var logsB = await dockerB.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
 
+            var secondsToWait = (_options.HandshakeAttempts * _options.HandshakeDelay.TotalSeconds).ToString("F0");
+            var logA = logsA.Length > 0 ? logsA : Localizer.T("Steps.Error.LogEmpty");
+            var logB = logsB.Length > 0 ? logsB : Localizer.T("Steps.Error.LogEmpty");
+
             throw new DeploymentException(
-                $"{plan.Interface} поднят с обеих сторон, но handshake не прошёл за " +
-                $"{_options.HandshakeAttempts * _options.HandshakeDelay.TotalSeconds:F0} с. " +
-                $"A: {(logsA.Length > 0 ? logsA : "журнал пуст")}; " +
-                $"B: {(logsB.Length > 0 ? logsB : "журнал пуст")}. " +
-                $"Проверьте, что UDP {plan.ListenPort} на стороне B открыт для адреса A " +
-                "и что в модели указан верный публичный адрес B");
+                Localizer.F("Steps.TunnelSetup.HandshakeTimeout",
+                    ("interface", plan.Interface),
+                    ("seconds", secondsToWait),
+                    ("logsA", logA),
+                    ("logsB", logB),
+                    ("port", plan.ListenPort)));
         }
 
         var applied = DefinitionSummary(plan);
 
         if (configUpdated)
-            applied += ", конфиг обновлён";
+            applied += Localizer.T("Steps.Common.ConfigUpdated");
 
         if (recreatedA || recreatedB)
-            applied += ", контейнер пересоздан";
+            applied += Localizer.T("Steps.Common.ContainerRecreated");
 
         // Реально занятый порт интерфейса: у B он должен совпасть с настройкой, у A это
         // эфемерный порт, по которому клиент принимает ответы. Значение из конфига
@@ -187,8 +190,7 @@ public sealed class TunnelSetupStep : AbstractPipeStep
         ListenPortA = portA;
         ListenPortB = portB;
 
-        Result = $"{plan.Interface} поднят: A — handshake {Ago(lastA)}, B — handshake {Ago(lastB)} " +
-                 $"({applied}, порты: A {Port(portA)}, B {Port(portB)})";
+        Result = Localizer.F("Steps.TunnelSetup.Result", ("interface", plan.Interface), ("handshakeA", Ago(lastA)), ("handshakeB", Ago(lastB)), ("applied", applied), ("portA", Port(portA)), ("portB", Port(portB)));
     }
 
     /// <summary>Каталог и конфиг стороны. true — конфиг переписали.</summary>
@@ -202,7 +204,7 @@ public sealed class TunnelSetupStep : AbstractPipeStep
 
         // Каталог создаём всегда: он идемпотентен, а в нём лежат и конфиг, и файл compose.
         await docker.RunAsync($"mkdir -p {RemotePath.Quote(plan.Directory)}", _options.CommandTimeout,
-            "не удалось создать каталог туннеля", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.TunnelSetup.DirFailed"), cancellationToken).ConfigureAwait(false);
 
         return await docker
             .WriteIfChangedAsync(config.Path, Encoding.UTF8.GetBytes(config.Content), cancellationToken)
@@ -231,12 +233,17 @@ public sealed class TunnelSetupStep : AbstractPipeStep
         var logs = await docker.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
         var mounted = await InspectMountAsync(docker, plan, cancellationToken).ConfigureAwait(false);
 
+        var mountedText = mounted.Length > 0 ? mounted : Localizer.T("Steps.TunnelSetup.MountEmpty");
+
         throw new DeploymentException(
-            $"контейнер {container} на стороне {side} завершился сразу после запуска" +
-            (logs.Length > 0 ? $": {logs}" : ". Вывода в журнале нет") +
-            $". В контейнере по пути {_options.ContainerConfigDirectory}: " +
-            (mounted.Length > 0 ? mounted : "пусто — конфиг не доехал") +
-            $". Смотрите {specPath} и команду контейнера ({ContainerCommand(_tunnel, plan, _options, side)})");
+            Localizer.F("Steps.TunnelSetup.ContainerExited",
+                ("container", container),
+                ("side", side),
+                ("logs", logs.Length > 0 ? ": " + logs : ". " + Localizer.T("Steps.Error.NoLogs")),
+                ("dir", _options.ContainerConfigDirectory),
+                ("mounted", mountedText),
+                ("spec", specPath),
+                ("command", ContainerCommand(_tunnel, plan, _options, side))));
     }
 
     /// <summary>Всё уже так, как надо: контейнер жив, описание и конфиг совпадают.</summary>
@@ -250,9 +257,7 @@ public sealed class TunnelSetupStep : AbstractPipeStep
             return;
 
         throw new DeploymentException(
-            $"на узле «{title}» нет docker compose (плагина compose), а туннель поднимается им. " +
-            "Поставьте docker-compose-plugin: apt-get install -y docker-compose-plugin " +
-            "(или dnf install -y docker-compose-plugin)");
+            Localizer.F("Steps.TunnelSetup.ComposeMissing", ("node", title)));
     }
 
     /// <summary>Состояние стороны одной командой: контейнер, хеш конфига, handshake, compose.</summary>
@@ -370,8 +375,7 @@ public sealed class TunnelSetupStep : AbstractPipeStep
 
     /// <summary>Что именно уехало и как собран контейнер — для карточки шага.</summary>
     private string DefinitionSummary(TunnelConfigPlan plan) =>
-        $"MTU {_tunnel.AmneziaConfig.Mtu}, B слушает {plan.ListenPort}/udp, " +
-        $"монтируется в {_options.ContainerConfigDirectory}";
+        Localizer.F("Steps.TunnelSetup.DefinitionSummary", ("mtu", _tunnel.AmneziaConfig.Mtu), ("port", plan.ListenPort), ("dir", _options.ContainerConfigDirectory));
 
     /// <summary>Описание контейнера туннеля для compose.</summary>
     /// <remarks>
@@ -442,12 +446,12 @@ public sealed class TunnelSetupStep : AbstractPipeStep
     private static string Ago(long unixSeconds)
     {
         if (unixSeconds <= 0)
-            return "нет";
+            return Localizer.T("Steps.TunnelSetup.NoHandshake");
 
         var age = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
 
         return age.TotalMinutes < 1
-            ? $"{Math.Max(0, age.TotalSeconds):F0} с назад"
-            : $"{age.TotalMinutes:F0} мин назад";
+            ? Localizer.F("Steps.TunnelSetup.AgoSeconds", ("seconds", Math.Max(0, age.TotalSeconds).ToString("F0")))
+            : Localizer.F("Steps.TunnelSetup.AgoMinutes", ("minutes", age.TotalMinutes.ToString("F0")));
     }
 }

@@ -1,4 +1,5 @@
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Telegram;
 
@@ -28,7 +29,13 @@ public sealed record TelegramKeysSource
     public bool IsLocal => Node is null;
 
     /// <summary>Название источника для карточки шага и сообщений об ошибках.</summary>
-    public string Title => Node is null ? "рабочая машина" : $"узел «{Node.Title}»";
+    /// <remarks>
+    /// Читается из файла языка при обращении: название попадает в текст шага («keys from …»),
+    /// то есть это пользовательская строка, а не идентификатор.
+    /// </remarks>
+    public string Title => Node is null
+        ? Localizer.T("Steps.TelegramKeys.Source.Local")
+        : Localizer.F("Steps.TelegramKeys.Source.Node", ("node", Node.Title));
 
     /// <summary>Рабочая машина: первая попытка, самая быстрая и без SSH.</summary>
     public static TelegramKeysSource Local() => new((VpsViewModels?)null);

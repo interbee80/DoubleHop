@@ -1,4 +1,5 @@
 using System;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -19,7 +20,12 @@ internal sealed record FirewallState(string? Ufw, string? Status, string? Versio
     public string Describe()
     {
         var version = Version is { Length: > 0 } text ? text : "ufw";
-        var state = IsActive ? "активно" : Status is { Length: > 0 } ? "выключено" : "состояние неизвестно";
+        // Слова состояния видит пользователь в результате шага, поэтому они из файла языка.
+        var state = IsActive
+            ? Localizer.T("Steps.Firewall.State.Active")
+            : Status is { Length: > 0 }
+                ? Localizer.T("Steps.Firewall.State.Inactive")
+                : Localizer.T("Steps.Firewall.State.Unknown");
 
         return $"{version}, {state}";
     }

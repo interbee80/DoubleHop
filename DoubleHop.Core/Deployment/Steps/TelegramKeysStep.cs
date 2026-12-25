@@ -82,7 +82,7 @@ public sealed class TelegramKeysStep : AbstractPipeStep
         ArgumentNullException.ThrowIfNull(sources);
 
         if (sources.Count == 0)
-            throw new ArgumentException("Нужен хотя бы один источник ключей", nameof(sources));
+            throw new ArgumentException(Localizer.T("Steps.TelegramKeys.NoSources"), nameof(sources));
 
         _sources = sources.ToArray();
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
@@ -162,11 +162,9 @@ public sealed class TelegramKeysStep : AbstractPipeStep
         }
 
         throw new DeploymentException(
-            "не удалось получить внешние ключи Telegram: " + string.Join("; ", failures) + ". " +
-            "Нужен доступ к core.telegram.org хотя бы с одной из машин: mtproto-proxy соединяется " +
-            "с дата-центрами Telegram напрямую, и без этих файлов прокси не поднимется. " +
-            "Проверьте на узле: curl -4sS -o /dev/null -w '%{http_code}' " + _options.SecretUrl +
-            " — пусто или таймаут означают проблему в сети (DNS, IPv6, фильтрация провайдера)");
+            Localizer.F("Steps.TelegramKeys.AllFailed",
+                ("failures", string.Join("; ", failures)),
+                ("url", _options.SecretUrl)));
     }
 
     /// <summary>
@@ -406,8 +404,7 @@ public sealed class TelegramKeysStep : AbstractPipeStep
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             throw new DeploymentException(
-                $"не ответила за {_options.LocalTimeout.TotalSeconds:0} с: сеть до core.telegram.org " +
-                "не отвечает (DNS, IPv6 или фильтрация провайдера)");
+                Localizer.F("Steps.TelegramKeys.LocalTimeout", ("timeout", _options.LocalTimeout.TotalSeconds.ToString("0"))));
         }
     }
 
@@ -443,7 +440,7 @@ public sealed class TelegramKeysStep : AbstractPipeStep
         var directory = _options.DirectoryRoot;
 
         await RunAsync(session, node, $"mkdir -p {RemotePath.Quote(directory)}",
-            "не удалось создать каталог внешних ключей", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.TelegramKeys.DirFailed"), cancellationToken).ConfigureAwait(false);
 
         var probe = await Task
             .Run(() => session.Run(DownloaderCommand, _options.CommandTimeout), cancellationToken)
@@ -454,8 +451,7 @@ public sealed class TelegramKeysStep : AbstractPipeStep
         if (tool is not ("curl" or "wget"))
         {
             throw new DeploymentException(
-                $"нет ни curl, ни wget — скачать ключи нечем. " +
-                "Поставьте один из них: apt-get install -y curl (или dnf/yum install curl)");
+                Localizer.T("Steps.TelegramKeys.NoDownloader"));
         }
 
         var secretPath = $"{directory}/{Consts.Files.ProxySecret}";
@@ -531,22 +527,18 @@ public sealed class TelegramKeysStep : AbstractPipeStep
         else if (keys.IsSecretText)
         {
             throw new DeploymentException(
-                $"{Consts.Files.ProxySecret} ({keys.Secret.Length} Б) целиком состоит из печатных " +
-                "символов: это ответ провайдера или captive portal, а не ключ. Проверьте на узле: " +
-                $"curl -4sS {_options.SecretUrl} | head -c 200 | od -c | head -3");
+                Localizer.F("Steps.TelegramKeys.SecretPrintable", ("file", Consts.Files.ProxySecret), ("size", keys.Secret.Length), ("url", _options.SecretUrl)));
         }
         else
         {
             throw new DeploymentException(
-                $"{Consts.Files.ProxySecret} весит {keys.Secret.Length} Б — меньше " +
-                $"{TelegramKeys.MinSecretLength}: ответ обрезан или пуст");
+                Localizer.F("Steps.TelegramKeys.SecretTooShort", ("file", Consts.Files.ProxySecret), ("size", keys.Secret.Length), ("min", TelegramKeys.MinSecretLength)));
         }
 
         if (!keys.IsConfigValid)
         {
             throw new DeploymentException(
-                $"{Consts.Files.ProxyConfig} не содержит строк «{TelegramKeys.ConfigMarker}»: " +
-                "список дата-центров не скачался");
+                Localizer.F("Steps.TelegramKeys.ConfigMarkerMissing", ("file", Consts.Files.ProxyConfig), ("marker", TelegramKeys.ConfigMarker)));
         }
     }
 
@@ -554,27 +546,18 @@ public sealed class TelegramKeysStep : AbstractPipeStep
     private static string Describe(TelegramKeys keys, TelegramKeysSource source, bool cached)
     {
         var origin = cached
-            ? $"{source.Title}: ключи из кэша прошлого прогона, скачать свежие не удалось"
+            ? Localizer.F("Steps.TelegramKeys.CachedOrigin", ("source", source.Title))
             : source.Title;
 
-        return $"{origin}; {Consts.Files.ProxySecret} {keys.Secret.Length} Б, " +
-               $"{Consts.Files.ProxyConfig} {keys.Config.Length} Б " +
-               $"({keys.DataCenters} {DataCenters(keys.DataCenters)})";
+        return Localizer.F("Steps.TelegramKeys.Result", ("origin", origin), ("secretFile", Consts.Files.ProxySecret), ("secretSize", keys.Secret.Length), ("configFile", Consts.Files.ProxyConfig), ("configSize", keys.Config.Length), ("count", keys.DataCenters), ("units", DataCenters(keys.DataCenters)));
     }
 
     /// <summary>Склонение счётчика дата-центров для строки шага.</summary>
-    private static string DataCenters(int count)
-    {
-        if (count % 100 is >= 11 and <= 14)
-            return "дата-центров";
-
-        return (count % 10) switch
-        {
-            1 => "дата-центр",
-            2 or 3 or 4 => "дата-центра",
-            _ => "дата-центров",
-        };
-    }
+    /// <remarks>
+    /// Формы даёт правило языка: русский различает «1 дата-центр / 2 дата-центра / 5 дата-центров»,
+    /// английский — только единственное и множественное. Самодельного склонения здесь больше нет.
+    /// </remarks>
+    private static string DataCenters(int count) => Localizer.Plural("Steps.TelegramKeys.DataCenter", count);
 
     /// <summary>Первая строка сообщения: полные подсказки в каскаде не нужны, они общие.</summary>
     private static string FirstLine(string text)
@@ -621,7 +604,7 @@ public sealed class TelegramKeysStep : AbstractPipeStep
             return;
 
         throw new DeploymentException(
-            RemoteProblem.Describe($"не удалось скачать {name} ({url})", node.Title, downloaded));
+            RemoteProblem.Describe(Localizer.F("Steps.TelegramKeys.DownloadFailed", ("name", name), ("url", url)), node.Title, downloaded));
     }
 
     /// <summary>
@@ -648,7 +631,7 @@ public sealed class TelegramKeysStep : AbstractPipeStep
         if (content.Length == 0)
         {
             throw new DeploymentException(
-                $"файла {name} нет на узле ({path}) — ни скачанного, ни из прошлого прогона");
+                Localizer.F("Steps.TelegramKeys.FileMissing", ("name", name), ("path", path)));
         }
 
         return content;

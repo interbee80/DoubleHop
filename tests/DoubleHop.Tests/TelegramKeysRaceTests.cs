@@ -61,7 +61,7 @@ public class TelegramKeysRaceTests
         var elapsed = DateTime.UtcNow - started;
 
         Check.NotNull(step.Keys, "ключи получены");
-        Assert.True(step.Result!.StartsWith("рабочая машина", StringComparison.Ordinal),
+        Assert.True(step.Result!.StartsWith("this workstation", StringComparison.Ordinal),
             "источник в итоге шага — рабочая машина: " + step.Result);
         Assert.True(elapsed < TimeSpan.FromSeconds(10),
             $"шаг не ждёт медленный узел: {elapsed.TotalSeconds:F1} с");
@@ -84,7 +84,7 @@ public class TelegramKeysRaceTests
 
         Assert.True(node.SawDownload, "узел качает сам: " + string.Join(" | ", node.Commands));
         Assert.True(step.Keys is not null, "ключи получены с узла");
-        Assert.True(step.Result!.Contains("узел", StringComparison.Ordinal), "источник в итоге — узел: " + step.Result);
+        Assert.True(step.Result!.Contains("node «B»", StringComparison.Ordinal), "источник в итоге — узел B: " + step.Result);
 
         Assert.True(await Completed(localCancelled.Task),
             "запрос рабочей машины отменён: без отмены он продолжал бы занимать сеть");
@@ -123,7 +123,7 @@ public class TelegramKeysRaceTests
         await step.RunBodyAsync(CancellationToken.None);
 
         Check.NotNull(step.Keys, "ключи взяты из кэша узла");
-        Assert.True(step.Result!.Contains("кэш", StringComparison.Ordinal),
+        Assert.True(step.Result!.Contains("cache", StringComparison.Ordinal),
             "итог шага говорит, что ключи из кэша: " + step.Result);
     }
 
@@ -137,9 +137,9 @@ public class TelegramKeysRaceTests
 
         var exception = await Assert.ThrowsAsync<DeploymentException>(() => step.RunBodyAsync(CancellationToken.None));
 
-        Assert.True(exception.Message.Contains("рабочая машина", StringComparison.Ordinal) == false,
+        Assert.True(exception.Message.Contains("this workstation", StringComparison.Ordinal) == false,
             "локального источника в этом наборе нет: " + exception.Message);
-        Assert.True(exception.Message.Contains("узел «B»", StringComparison.Ordinal),
+        Assert.True(exception.Message.Contains("node «B»", StringComparison.Ordinal),
             "в ошибке назван узел-источник: " + exception.Message);
     }
 
