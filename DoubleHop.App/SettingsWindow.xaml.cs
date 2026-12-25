@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using DoubleHop.App.ViewModels;
+using DoubleHop.App.Interop;
+
 
 namespace DoubleHop.App;
 
@@ -24,6 +26,9 @@ public partial class SettingsWindow : Window
     public SettingsWindow(ConfigModel? config = null)
     {
         InitializeComponent();
+
+        // Заголовок окна — в тон тёмной теме: системный светлый «отрезает» окно от содержимого.
+        this.UseDarkTitleBar();
 
         _config = config ?? ConfigModel.Instance;
         _opened = _config.Capture();
