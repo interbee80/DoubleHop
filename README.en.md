@@ -1,10 +1,14 @@
+<div align="center">
+
+[Русский](README.md) | **English**
+
+</div>
+
 # DoubleHop
 
 **Design and deploy VPN and proxy stacks on VPS hosts from a single window.** You draw the
 project as a diagram, and a verified configuration goes to the servers over SSH: the tunnel,
 the services, the firewall, routing, plus links and QR codes for clients.
-
-> **Русская версия:** [README.md](README.md)
 
 ---
 
