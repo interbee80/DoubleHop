@@ -29,8 +29,15 @@ namespace DoubleHop.Tests;
 /// статистики, права на файл с секретом. Все такие ошибки выглядят как «сервис поднят,
 /// но не работает», поэтому проверяются буквально — по строкам конфигов и compose.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class ReviewParityTests
 {
+    public ReviewParityTests()
+    {
+        // Сообщения сборщиков конфигов приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Прямой WebProxy слушает 443 и 80 на узле: ссылка без порта и проверка домена")]
     public void DirectWebProxyListensOnWebPorts()
@@ -126,7 +133,7 @@ public class ReviewParityTests
 
         var problems = MtprotoConfigBuilder.Validate(withoutDomain);
 
-        Assert.True(problems.Any(text => text.Contains("домен", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("masking domain", StringComparison.Ordinal)),
             "проверка конфигурации требует домен для FakeTLS: " + string.Join("; ", problems));
 
         var script = MtprotoConfigBuilder.StartScript();
@@ -161,7 +168,7 @@ public class ReviewParityTests
         service.AdditionalSecrets = "не-секрет";
 
         Assert.True(MtprotoConfigBuilder.Validate(service)
-                .Any(text => text.Contains("дополнительные секреты", StringComparison.Ordinal)),
+                .Any(text => text.Contains("additional secrets", StringComparison.Ordinal)),
             "некорректный дополнительный секрет — ошибка конфигурации");
     }
 

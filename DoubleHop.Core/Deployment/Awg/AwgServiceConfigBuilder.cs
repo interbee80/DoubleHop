@@ -5,6 +5,7 @@ using System.Text;
 using DoubleHop.Core.Deployment.Format;
 using DoubleHop.Core.Deployment.Validation;
 using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Awg;
 
@@ -36,7 +37,7 @@ public static class AwgServiceConfigBuilder
         var problems = Validate(service);
 
         if (problems.Count > 0)
-            throw new InvalidOperationException("сервис не настроен: " + string.Join("; ", problems));
+            throw new InvalidOperationException(Localizer.T("Error.Builder.ServiceNotConfigured") + string.Join("; ", problems));
 
         var config = service.AmneziaConfig;
         var server = service.Peer;
@@ -90,27 +91,27 @@ public static class AwgServiceConfigBuilder
         var problems = new List<string>();
 
         if (string.IsNullOrWhiteSpace(service.AmneziaConfig.Interface))
-            problems.Add("не задано имя интерфейса сервиса");
+            problems.Add(Localizer.T("Error.Awg.InterfaceMissing"));
 
         if (service.PublicPort == 0)
-            problems.Add("не задан публичный порт (его слушают клиенты)");
+            problems.Add(Localizer.T("Error.Awg.PublicPortMissing"));
 
         if (!Network.IsValid(service.Peer.Address))
-            problems.Add($"некорректный адрес сервиса «{service.Peer.Address}» (нужно IP/маска)");
+            problems.Add(Localizer.F("Error.Awg.AddressInvalid", ("address", service.Peer.Address)));
 
         if (string.IsNullOrWhiteSpace(service.Peer.PrivateKey))
-            problems.Add("не сгенерирован приватный ключ сервиса");
+            problems.Add(Localizer.T("Error.Awg.PrivateKeyMissing"));
 
         if (service.PresharedKey is { Length: > 0 } presharedKey && !IsPresharedKey(presharedKey.Trim()))
-            problems.Add("PresharedKey должен быть 32 байта в base64 или пустым");
+            problems.Add(Localizer.T("Error.Awg.PresharedKeyInvalid"));
 
         foreach (var peer in service.Peers)
         {
             if (string.IsNullOrWhiteSpace(peer.PublicKey))
-                problems.Add($"у пира «{peer.Title}» нет публичного ключа");
+                problems.Add(Localizer.F("Error.Awg.PeerPublicKeyMissing", ("peer", peer.Title)));
 
             if (!Network.IsValid(peer.Address))
-                problems.Add($"у пира «{peer.Title}» некорректный адрес «{peer.Address}»");
+                problems.Add(Localizer.F("Error.Awg.PeerAddressInvalid", ("peer", peer.Title), ("address", peer.Address)));
         }
 
         return problems;

@@ -7,6 +7,7 @@ using DoubleHop.Core.Deployment.Docker;
 using DoubleHop.Core.Deployment.Format;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Mtproto;
 
@@ -36,7 +37,7 @@ public static class MtprotoConfigBuilder
         var problems = Validate(service);
 
         if (problems.Count > 0)
-            throw new InvalidOperationException("сервис не настроен: " + string.Join("; ", problems));
+            throw new InvalidOperationException(Localizer.T("Error.Builder.ServiceNotConfigured") + string.Join("; ", problems));
 
         var name = Heplers.Slug.From(service.Title) is { Length: > 0 } slug
             ? slug
@@ -78,27 +79,26 @@ public static class MtprotoConfigBuilder
         var problems = new List<string>();
 
         if (!IsSecret(service.Secret))
-            problems.Add("секрет должен быть 32 hex-символа: его получает mtproto-proxy аргументом -S");
+            problems.Add(Localizer.T("Error.MtProto.SecretInvalid"));
 
         if (service.EntryPort == 0)
-            problems.Add("не задан порт для клиента: клиенту некуда подключаться");
+            problems.Add(Localizer.T("Error.Builder.ClientPortMissing"));
 
         if (service.TargetPort == 0)
-            problems.Add("не задан порт контейнера: его слушает сервис на узле");
+            problems.Add(Localizer.T("Error.Builder.ContainerPortMissing"));
 
         if (string.IsNullOrWhiteSpace(service.EntryHost))
-            problems.Add("у узла не задан публичный адрес: в ссылке не будет адреса сервера");
+            problems.Add(Localizer.T("Error.Builder.NodeAddressMissing"));
 
         if (string.IsNullOrWhiteSpace(service.Tag) == false && !IsSecret(service.Tag))
-            problems.Add("тег прокси должен быть 32 hex-символа (его выдаёт @MTProxybot) или пустым");
+            problems.Add(Localizer.T("Error.MtProto.TagInvalid"));
 
         // FakeTLS — это маскировка под конкретный домен: без него клиенту нечего предъявлять,
         // и ссылку с ee-секретом не собрать. Оригинальный mtproxy тоже требовал домен.
         if (service.FakeTls && string.IsNullOrWhiteSpace(service.FakeTlsDomain))
         {
             problems.Add(
-                "для FakeTLS нужен домен маскировки: он уходит в секрет ссылки (ee…+hex) " +
-                "и в аргумент --domain");
+                Localizer.T("Error.MtProto.FakeTlsDomainMissing"));
         }
 
         var invalid = service.AdditionalSecretList.Where(secret => !IsSecret(secret)).ToArray();
@@ -106,7 +106,7 @@ public static class MtprotoConfigBuilder
         if (invalid.Length > 0)
         {
             problems.Add(
-                "дополнительные секреты должны быть по 32 hex-символа: " + string.Join(", ", invalid));
+                Localizer.F("Error.MtProto.AdditionalSecretsInvalid", ("invalid", string.Join(", ", invalid))));
         }
 
         return problems;

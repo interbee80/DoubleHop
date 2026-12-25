@@ -8,6 +8,7 @@ using DoubleHop.Core.Deployment.Docker;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Security;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Vless;
 
@@ -36,7 +37,7 @@ public static class VlessConfigBuilder
         var problems = Validate(service);
 
         if (problems.Count > 0)
-            throw new InvalidOperationException("сервис не настроен: " + string.Join("; ", problems));
+            throw new InvalidOperationException(Localizer.T("Error.Builder.ServiceNotConfigured") + string.Join("; ", problems));
 
         var name = Heplers.Slug.From(service.Title) is { Length: > 0 } slug
             ? slug
@@ -83,28 +84,28 @@ public static class VlessConfigBuilder
         var problems = new List<string>();
 
         if (!Guid.TryParse(service.Uuid?.Trim(), out _))
-            problems.Add("UUID клиента некорректен: Xray ждёт обычный GUID");
+            problems.Add(Localizer.T("Error.Vless.UuidInvalid"));
 
         if (string.IsNullOrWhiteSpace(service.PrivateKey) || !Base64Url.IsKey(service.PrivateKey))
-            problems.Add("приватный ключ Reality должен быть 32 байта в base64url");
+            problems.Add(Localizer.T("Error.Vless.PrivateKeyInvalid"));
 
         if (ServerNames(service).Count == 0)
-            problems.Add("не задан SNI (serverNames): клиенту не под чем маскироваться");
+            problems.Add(Localizer.T("Error.Vless.ServerNamesMissing"));
 
         if (!IsValidDest(service.Dest))
-            problems.Add("маскируемый сайт должен быть в виде домен:порт, например www.microsoft.com:443");
+            problems.Add(Localizer.T("Error.Vless.DestInvalid"));
 
         if (service.ShortId is { Length: > 0 } shortId && (shortId.Length % 2 != 0 || !shortId.All(Uri.IsHexDigit)))
-            problems.Add("short ID должен быть чётным числом hex-символов или пустым");
+            problems.Add(Localizer.T("Error.Vless.ShortIdInvalid"));
 
         if (service.EntryPort == 0)
-            problems.Add("не задан порт для клиента: клиенту некуда подключаться");
+            problems.Add(Localizer.T("Error.Builder.ClientPortMissing"));
 
         if (service.TargetPort == 0)
-            problems.Add("не задан порт контейнера: его слушает сервис на узле");
+            problems.Add(Localizer.T("Error.Builder.ContainerPortMissing"));
 
         if (string.IsNullOrWhiteSpace(service.EntryHost))
-            problems.Add("у узла не задан публичный адрес: в ссылке не будет адреса сервера");
+            problems.Add(Localizer.T("Error.Builder.NodeAddressMissing"));
 
         return problems;
     }

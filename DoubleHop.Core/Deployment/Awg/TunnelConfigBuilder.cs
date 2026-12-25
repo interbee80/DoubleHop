@@ -7,6 +7,7 @@ using DoubleHop.Core.Deployment.Format;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Validation;
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Awg;
 
@@ -50,31 +51,31 @@ public static class TunnelConfigBuilder
         var problems = new List<string>();
 
         if (string.IsNullOrWhiteSpace(tunnel.AmneziaConfig.Interface))
-            problems.Add("не задано имя интерфейса туннеля");
+            problems.Add(Localizer.T("Error.Tunnel.InterfaceMissing"));
 
         if (tunnel.ListenPort == 0)
-            problems.Add("порт туннеля не задан (0)");
+            problems.Add(Localizer.T("Error.Tunnel.PortMissing"));
 
         if (tunnel.VpsA is null)
-            problems.Add("у туннеля не задан узел A");
+            problems.Add(Localizer.T("Error.Tunnel.SideAMissing"));
 
         if (tunnel.VpsB is null)
-            problems.Add("у туннеля не задан узел B");
+            problems.Add(Localizer.T("Error.Tunnel.SideBMissing"));
 
         if (tunnel.VpsA is { } a && tunnel.VpsB is { } b)
         {
             if (ReferenceEquals(a, b))
-                problems.Add("стороны A и B — один и тот же узел");
+                problems.Add(Localizer.T("Error.Tunnel.SameNode"));
 
             if (string.IsNullOrWhiteSpace(b.PublicAddress))
-                problems.Add("у узла B не задан публичный адрес — клиенту A некуда подключаться");
+                problems.Add(Localizer.T("Error.Tunnel.SideBAddressMissing"));
         }
 
         problems.AddRange(ValidatePeer(tunnel.PeerA, "A"));
         problems.AddRange(ValidatePeer(tunnel.PeerB, "B"));
 
         if (problems.Count == 0 && Network.HostOf(tunnel.PeerA.Address) == Network.HostOf(tunnel.PeerB.Address))
-            problems.Add("у сторон A и B одинаковый адрес в туннеле");
+            problems.Add(Localizer.T("Error.Tunnel.SameTunnelAddress"));
 
         return problems;
     }
@@ -99,7 +100,7 @@ public static class TunnelConfigBuilder
 
         var problems = Validate(tunnel);
         if (problems.Count > 0)
-            throw new InvalidOperationException("туннель не настроен: " + string.Join("; ", problems));
+            throw new InvalidOperationException(Localizer.T("Steps.TunnelSetup.NotConfigured") + string.Join("; ", problems));
 
         var interfaceName = tunnel.AmneziaConfig.Interface.Trim();
         var listenPort = tunnel.ListenPort == 0 ? DefaultListenPort : tunnel.ListenPort;
@@ -172,12 +173,12 @@ public static class TunnelConfigBuilder
     private static IEnumerable<string> ValidatePeer(PeerViewModels peer, string side)
     {
         if (string.IsNullOrWhiteSpace(peer.Address))
-            yield return $"у стороны {side} не задан адрес в туннеле";
+            yield return Localizer.F("Error.Tunnel.SideAddressMissing", ("side", side));
 
         if (string.IsNullOrWhiteSpace(peer.PrivateKey))
-            yield return $"у стороны {side} не задан приватный ключ";
+            yield return Localizer.F("Error.Tunnel.SidePrivateKeyMissing", ("side", side));
 
         if (string.IsNullOrWhiteSpace(peer.PublicKey))
-            yield return $"у стороны {side} не вычислен публичный ключ";
+            yield return Localizer.F("Error.Tunnel.SidePublicKeyMissing", ("side", side));
     }
 }

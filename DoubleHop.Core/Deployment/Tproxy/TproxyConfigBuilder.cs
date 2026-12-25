@@ -10,6 +10,7 @@ using DoubleHop.Core.Deployment.Format;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Enums;
 using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Tproxy;
 
@@ -52,7 +53,7 @@ public static class TproxyConfigBuilder
         var problems = Validate(service);
 
         if (problems.Count > 0)
-            throw new InvalidOperationException("сервис не настроен: " + string.Join("; ", problems));
+            throw new InvalidOperationException(Localizer.T("Error.Builder.ServiceNotConfigured") + string.Join("; ", problems));
 
         var name = Heplers.Slug.From(service.Title) is { Length: > 0 } slug
             ? slug
@@ -114,25 +115,25 @@ public static class TproxyConfigBuilder
         var problems = new List<string>();
 
         if (!IsSecret(service.Secret))
-            problems.Add("секрет должен быть 32 hex-символа");
+            problems.Add(Localizer.T("Error.WebProxy.SecretInvalid"));
 
         if (string.IsNullOrWhiteSpace(service.Hostname))
-            problems.Add("не задан домен: он же имя в ссылке и домен для сертификата");
+            problems.Add(Localizer.T("Error.WebProxy.HostnameMissing"));
 
         if (!service.IsDirect && service.EntryPort == 0)
-            problems.Add("не задан порт для клиента: клиенту некуда подключаться");
+            problems.Add(Localizer.T("Error.Builder.ClientPortMissing"));
 
         if (!service.IsDirect && service.HttpPort == 0)
-            problems.Add("не задан порт HTTP на входном узле: без него не пройдёт проверка домена");
+            problems.Add(Localizer.T("Error.WebProxy.HttpPortMissing"));
 
         if (!service.IsDirect && service.HttpTargetPort == 0)
-            problems.Add("не задан порт HTTP контейнера: без него не пройдёт проверка домена");
+            problems.Add(Localizer.T("Error.WebProxy.HttpTargetPortMissing"));
 
         if (string.IsNullOrWhiteSpace(service.AcmeEmail))
-            problems.Add("не задан e-mail для Let's Encrypt");
+            problems.Add(Localizer.T("Error.WebProxy.AcmeEmailMissing"));
 
         if (!service.IsDirect && service.TargetPort == 0)
-            problems.Add("не задан порт HTTPS контейнера: именно его слушает Caddy внутри");
+            problems.Add(Localizer.T("Error.WebProxy.HttpsTargetPortMissing"));
 
         return problems;
     }

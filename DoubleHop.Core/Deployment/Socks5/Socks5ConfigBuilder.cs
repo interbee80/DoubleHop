@@ -6,6 +6,7 @@ using System.Text;
 using DoubleHop.Core.Deployment.Docker;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Models.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Socks5;
 
@@ -36,7 +37,7 @@ public static class Socks5ConfigBuilder
         var problems = Validate(service);
 
         if (problems.Count > 0)
-            throw new InvalidOperationException("сервис не настроен: " + string.Join("; ", problems));
+            throw new InvalidOperationException(Localizer.T("Error.Builder.ServiceNotConfigured") + string.Join("; ", problems));
 
         var name = Heplers.Slug.From(service.Title) is { Length: > 0 } slug
             ? slug
@@ -76,23 +77,23 @@ public static class Socks5ConfigBuilder
         var problems = new List<string>();
 
         if (string.IsNullOrWhiteSpace(service.User))
-            problems.Add("не задан логин: открытый SOCKS5 находят сканеры за минуты");
+            problems.Add(Localizer.T("Error.Socks5.UserMissing"));
 
         if (string.IsNullOrWhiteSpace(service.Password))
-            problems.Add("не задан пароль: прокси должен пускать только своих");
+            problems.Add(Localizer.T("Error.Socks5.PasswordMissing"));
 
         if (service.EntryPort == 0)
-            problems.Add("не задан порт для клиента: клиенту некуда подключаться");
+            problems.Add(Localizer.T("Error.Builder.ClientPortMissing"));
 
         if (service.TargetPort == 0)
-            problems.Add("не задан порт контейнера: его слушает сервис на узле");
+            problems.Add(Localizer.T("Error.Builder.ContainerPortMissing"));
 
         if (string.IsNullOrWhiteSpace(service.EntryHost))
-            problems.Add("у узла не задан публичный адрес: в ссылке не будет адреса сервера");
+            problems.Add(Localizer.T("Error.Builder.NodeAddressMissing"));
 
         // Двоеточия и собака ломают разбор ссылки socks5://логин:пароль@адрес:порт.
         if (HasLinkBreakers(service.User) || HasLinkBreakers(service.Password))
-            problems.Add("логин и пароль не должны содержать ':', '@', '/' и пробелы: они ломают ссылку");
+            problems.Add(Localizer.T("Error.Socks5.CredentialsInvalid"));
 
         return problems;
     }
