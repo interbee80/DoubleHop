@@ -52,21 +52,148 @@ The same service can also be deployed **directly** — on a single VPS, without 
 Also: port forwarding from A into a container on B, Telegram external keys
 (`proxy-secret`, `proxy-multi.conf`), ufw rules, NAT and forwarding, connection sharing.
 
-## How to work with it
+## How to work with it: A to Z
 
-1. **Add nodes.** Menu "Add" → "VPS". Each node needs an address and SSH access
-   (a password or a private key).
-2. **Add a tunnel** (if you need a double hop) and set its sides: A is the entry, B is the exit.
-3. **Add services** from the same menu and drag a route onto the service card —
-   a tunnel or a direct VPS.
-4. **Fill in the cards.** Every field has a hint underneath; contradictions are reported
-   immediately, before any server is touched.
-5. **Menu "Pipe" → "Prepare nodes…"** opens the run window. Press "Start" and the steps go
-   along the graph, each with its own status. If something fails, the step card expands into
-   a breakdown: nested errors, command output and stack traces.
-6. **Take the connections.** The share button on a service card opens a window with the
-   configuration file, the link and a QR code — copy them, save them to a file or open the
-   link in a client.
+The whole path — from buying servers to a connected client. Points 1–4 are about the servers,
+5–8 about the application, 9 is about moving to another country without touching client configs.
+
+### 1. What servers you need
+
+The minimum that runs everything with headroom (one or two services per node):
+
+| Parameter | Minimum |
+|---|---|
+| Cores | 1+ |
+| RAM | 1024+ MB |
+| Disk (NVMe) | 10+ GB |
+| Network | 100+ Mbit, fair-share |
+| OS | Ubuntu Server 24.04+ 64-bit |
+
+Less will boot too, but this headroom keeps docker, Caddy and Xray from running out of memory
+while containers are recreated.
+
+### 2. Two servers in different countries
+
+You need two VPS hosts, preferably from **different** providers and in different countries:
+
+- **VPS A — the entry.** Clients connect here. Pick something close to you: the lower the
+  latency to A, the more responsive the connection feels.
+- **VPS B — the exit.** Traffic leaves to the internet from here. It makes sense to place it
+  outside the client's country.
+
+> **Choose the providers yourself.** The application is tied to no hosting company; the links
+> below are just examples, not ads and not referral links. Prices, locations and policies
+> change — check the provider's site.
+
+Examples for orientation:
+
+| Role | Example | Notes |
+|---|---|---|
+| VPS A | https://4vps.su | has Moscow locations — low latency for clients in Russia |
+| VPS B | https://justhost.ru | many European countries; IP changes are free (up to 40 times) |
+
+**Specifically for VPS B: pick a plan where changing the IP or the country is free or cheap.**
+This is not a whim: addresses get blocked, and the cheapest way out is to change the IP of B and
+re-run the pipe (point 9). If IP changes are paid or absent from the panel, moving turns into
+recreating the server.
+
+What to check before paying for either server:
+
+- **IPv4 is included** — the whole scheme is IPv4-only.
+- **Traffic** without a tight cap or with plenty of headroom: all client traffic goes through B.
+- **IP/country changes** are available in the panel and reasonably priced (or free).
+- **SSH** is available: root or a user with `sudo`.
+- The provider of B does not throttle inbound **UDP** — the tunnel runs on it.
+
+### 3. Sign-up and first login
+
+1. Sign up with the chosen providers and order two servers — the minimum plan from point 1 is
+   enough to start.
+2. When creating the server pick **Ubuntu Server 24.04 64-bit** (or newer; 22.04 works too).
+3. The server appears in the panel and the details arrive by e-mail: the **IP address**, the
+   **user** (usually `root`) and the **password**. If the provider lets you attach an SSH key,
+   do it: key login is safer than a password.
+4. Write down both IP addresses — you will need them in the application.
+
+Nothing has to be installed on the servers by hand: the pipe installs docker and ufw if missing.
+
+### 4. Plan the internal addresses
+
+The two internal networks must not overlap each other, the client's home network or anyone
+else's subnets. A working layout:
+
+| What | Subnet | Who takes what |
+|---|---|---|
+| Tunnel A↔B | `10.10.10.0/24` | A — `10.10.10.1/24`, B — `10.10.10.2/24` |
+| AmneziaWG service clients | `10.20.20.0/24` | the server — `10.20.20.1/24`, devices get addresses from it |
+
+Rules that save you half of the trouble:
+
+- **The tunnel gets its own network**, only between A and B: `10.10.10.x/24`.
+- **Service client networks are separate**: the first service `10.20.20.x/24`, the second
+  `10.30.30.x/24`, and so on. That keeps routes from overlapping.
+- Client networks **must not overlap** the tunnel network or each other on the same node.
+  The application checks this before touching the servers and names the conflict plainly.
+- **Do not pick a subnet your own home network already uses** (a common case is
+  `192.168.1.0/24` or `10.0.0.0/24`): the client cannot tell which traffic should go into the
+  VPN and which should stay local.
+
+### 5. Build the project in the application
+
+1. Menu "Add" → "VPS" twice: nodes A and B. Put the IP and SSH access (password or private key)
+   into the cards.
+2. "Add" → "Tunnel": side A is node A, side B is node B, addresses from point 4.
+3. "Add" → the service you need (AmneziaWG, for instance), then drag the route onto its card —
+   the tunnel. For a single host drag a VPS instead of a tunnel: that is direct mode.
+4. Fill in the service fields: the client subnet from point 4 and the public port on A.
+   Every field has a hint underneath.
+5. Save the project: "File" → "Save" (Ctrl+S).
+
+### 6. Run the pipe
+
+Menu "Pipe" → "Prepare nodes…" → "Start". The **configuration check** runs first, before the
+first SSH connection: overlapping subnets, busy ports, missing addresses. If something is wrong
+you get the list of reasons and nothing on the servers is touched.
+
+After that the steps go along the graph: SSH → disk space → docker → tunnel → routing →
+services. Each has its own status; if one fails, its card expands into a breakdown: nested
+errors, command output, stack traces.
+
+### 7. Take the client connections
+
+The share button on a service card opens a window with the configuration file, the link and a
+QR code — copy them, save them to a file or open the link in a client. The content holds private
+keys: hand it over in person.
+
+### 8. Verify that it works
+
+- Every step in the run window is green.
+- The link in the share window points at the address of **node A**, not B.
+- The client is connected and its external IP equals the address of **B**, not A. That is the
+  double hop working.
+
+### 9. Another country in a couple of minutes, without touching client configs
+
+The client connects **to node A** and never learns the address of B: B is visible only from
+inside the tunnel. So changing the country means changing **B**, not A.
+
+The procedure:
+
+1. In the provider's panel change the **IP or the country of VPS B** (justhost allows up to
+   40 free changes).
+2. In the application open the card of node B and enter the new IP.
+3. "Pipe" → "Prepare nodes…" → "Start".
+
+Client configs, links and QR codes **stay the same**: they carry the address of A and the port
+on A, and neither changed. Keys and secrets live in the project model, so the same ones come up
+on the new B; Caddy re-issues the certificate if the service has a domain.
+
+What not to do, and what to keep in mind:
+
+- **Changing the IP of A breaks clients**: their configs contain the address of A, so the configs
+  must be reissued and redistributed.
+- **A custom domain** (Telegram WebProxy) is bound to A: changing B does not affect it.
+- Before changing an IP, make sure the provider does not treat the old address as part of the plan.
 
 The project is saved into a JSON file: "File" → "Save" (Ctrl+S), "Save as…" (Ctrl+Shift+S),
 "Open…" (Ctrl+O). Recent projects are available under "File" history.
@@ -92,10 +219,15 @@ Adding a new language needs no programming — see "Localization files" in part 
 "File" → "Settings…": node polling interval, answer timeout and the "degraded" response
 threshold. Values are range-checked as you type; changes apply right after saving.
 
-## Install
+## Install without building
 
-Ready-to-run builds are on the **Releases** page. Every release ships four archives:
-two architectures × two build kinds.
+Nothing has to be compiled: ready-to-run builds are on the **Releases** page.
+
+1. Open the releases page: **https://github.com/interbee80/DoubleHop/releases**
+2. In the latest release download **one** of the four archives (which one — see the table below):
+   `DoubleHop-<version>-win-x64-self-contained.zip`.
+3. Unzip it into any folder — there is no installer and no administrator rights are needed.
+4. Run `DoubleHop2.exe` from the unpacked folder.
 
 | Archive | Size | Requires on the PC |
 |---|---|---|
@@ -110,13 +242,42 @@ Most users want **x64** — a regular 64-bit Windows. Take **x86** for 32-bit Wi
 Take **self-contained** if you do not want to install anything. If .NET Desktop Runtime 10.0 is
 already installed, take **framework-dependent**: it is more than ten times smaller, and runtime
 updates arrive system-wide. The runtime bitness must match the archive bitness: a 32-bit build
-does not start on an x64 runtime.
+does not start on an x64 runtime. Get the runtime here:
+https://dotnet.microsoft.com/download/dotnet/10.0 → **Desktop Runtime**.
 
-Unzip into any folder and run `DoubleHop2.exe`; no installation step is needed.
+### If Windows refuses to start it
+
+**"Windows protected your PC"** (SmartScreen) is the usual warning for new software without a paid
+developer signature. Click "More info" → "Run anyway".
+
+**Integrity check.** Each release lists SHA256 checksums for all four archives. Verify like this:
+
+```powershell
+Get-FileHash .\DoubleHop-<version>-win-x64-self-contained.zip -Algorithm SHA256
+```
+
+The value must match the one in the release; if it does not, the download is corrupt — download
+again.
+
+**Where settings live.** The application installs nothing system-wide: the language choice and
+the project history are kept in `%APPDATA%\TunnelConstructor\settings.json`.
+
+Prefer to build it yourself — see "Build, run, tests" in part 2.
+
+## Support the project
+
+The project is free and ad-free. If it turned out useful, you can support development:
+
+- **Donatty** — https://donatty.com/theinterv
+- **Lava** — https://app.lava.top/2956021710
+
+The same links are inside the application: the animated button next to the language flag in the
+top right corner of the main window.
 
 ## Requirements
 
-- **Application:** Windows, .NET 10 SDK (WPF).
+- **Application:** Windows, .NET 10 SDK (WPF) — for building from source only; ready-made builds
+  need just the .NET Desktop Runtime from the table above.
 - **Nodes:** Linux (Ubuntu/Debian, RHEL/Fedora, Arch) reachable over SSH as root or as a user
   with `sudo`. Docker and ufw are installed by a step if they are missing.
 - **Network:** IPv4. Both nodes must reach each other over UDP on the tunnel port.
