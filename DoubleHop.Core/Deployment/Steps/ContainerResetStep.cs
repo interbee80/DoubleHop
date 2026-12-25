@@ -8,6 +8,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -45,7 +46,7 @@ public sealed class ContainerResetStep : AbstractPipeStep
         _options = options ?? new ContainerResetStepOptions();
     }
 
-    public override string Title => $"Сброс контейнеров: {_node.Title}";
+    public override string Title => Localizer.F("Steps.ContainerReset.Title", ("node", _node.Title));
 
     /// <summary>Какие контейнеры убраны.</summary>
     public IReadOnlyList<string> Removed { get; private set; } = [];

@@ -10,6 +10,7 @@ using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Ssh;
 using DoubleHop.Core.Deployment.Telegram;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -61,7 +62,7 @@ public sealed class MtProtoServiceStep : AbstractPipeStep
         _statsPort = statsPort > 0 ? statsPort : Consts.Network.TelegramStatsPortBase;
     }
 
-    public override string Title => $"MTProxy {_service.Title}: {_node.Title}";
+    public override string Title => Localizer.F("Steps.MtProtoService.Title", ("service", _service.Title), ("node", _node.Title));
 
     /// <summary>Ссылка для клиента: та же, что уходит в шаринг.</summary>
     public string? PublicLink { get; private set; }

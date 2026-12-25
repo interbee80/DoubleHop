@@ -30,8 +30,15 @@ namespace DoubleHop.Tests;
 /// убийство через основную сессию здесь бы зависло — как и на живом узле.
 /// </para>
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class TelegramKeysRaceTests
 {
+    public TelegramKeysRaceTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     /// <summary>Ключ: 128 байт двоичных данных, как у Telegram.</summary>
     private static readonly byte[] Secret = Enumerable.Range(0, 128).Select(value => (byte)value).ToArray();
 

@@ -14,6 +14,7 @@ namespace DoubleHop.Tests;
 /// с <see cref="Localizer.Reset"/> и своего временного каталога: иначе порядок тестов влиял бы
 /// на результат. Языки в фикстурах латиницей, чтобы тест не зависел от кодировки исходников.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public sealed class LocalizationTests : IDisposable
 {
     private readonly string _directory;

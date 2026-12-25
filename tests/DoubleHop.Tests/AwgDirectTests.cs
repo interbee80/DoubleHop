@@ -21,8 +21,15 @@ namespace DoubleHop.Tests;
 /// не получит интернета — снаружи это неотличимо от «провайдер блокирует». Поэтому тесты
 /// держат и состав графа (шаг маршрутизации после контейнера), и текст команды NAT.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class AwgDirectTests
 {
+    public AwgDirectTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "AWG допускает прямой режим и проект «VPS + AWG напрямую» проходит проверку")]
     public void DirectAwgIsSupportedAndValid()

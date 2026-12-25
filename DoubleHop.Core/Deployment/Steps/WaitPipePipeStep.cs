@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -10,7 +11,7 @@ namespace DoubleHop.Core.Deployment.Steps;
 /// <param name="wait">Сколько ждать.</param>
 public class WaitPipePipeStep(TimeSpan wait): AbstractPipeStep
 {
-    public override string Title => $"Пауза {wait.TotalMilliseconds:F0} мс";
+    public override string Title => Localizer.F("Steps.WaitPipe.Title", ("milliseconds", wait.TotalMilliseconds.ToString("F0")));
 
     protected override Task RunStepPipe(CancellationToken cancellationToken) =>
         wait > TimeSpan.Zero ? Task.Delay(wait, cancellationToken) : Task.CompletedTask;

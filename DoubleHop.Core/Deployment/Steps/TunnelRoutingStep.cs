@@ -8,6 +8,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -59,7 +60,7 @@ public sealed class TunnelRoutingStep : AbstractPipeStep
         _options = options ?? new TunnelRoutingStepOptions();
     }
 
-    public override string Title => $"Маршрутизация: {_tunnel.Title}";
+    public override string Title => Localizer.F("Steps.TunnelRouting.Title", ("tunnel", _tunnel.Title));
 
     public string? Result { get; private set; }
 

@@ -7,6 +7,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -43,7 +44,7 @@ public sealed class DockerStep : AbstractPipeStep
         _options = options ?? new DockerStepOptions();
     }
 
-    public override string Title => $"Docker: {_node.Title}";
+    public override string Title => Localizer.F("Steps.Docker.Title", ("node", _node.Title));
 
     /// <summary>Итог шага: версии и признак «пришлось установить».</summary>
     public string? Result { get; private set; }

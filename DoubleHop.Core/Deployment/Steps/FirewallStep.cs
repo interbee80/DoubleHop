@@ -8,6 +8,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -42,7 +43,7 @@ public sealed class FirewallStep : AbstractPipeStep
         _options = options ?? new FirewallStepOptions();
     }
 
-    public override string Title => $"Брандмауэр: {_node.Title}";
+    public override string Title => Localizer.F("Steps.Firewall.Title", ("node", _node.Title));
 
     /// <summary>Что в итоге: версия, состояние, разрешённый SSH.</summary>
     public string? Result { get; private set; }

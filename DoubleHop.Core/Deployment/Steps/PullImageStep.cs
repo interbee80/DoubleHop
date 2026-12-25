@@ -7,6 +7,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -38,7 +39,7 @@ public sealed class PullImageStep : AbstractPipeStep
         _options = options ?? new PullImageStepOptions();
     }
 
-    public override string Title => $"Образ из реестра: {_node.Title}";
+    public override string Title => Localizer.F("Steps.PullImage.Title", ("node", _node.Title));
 
     /// <summary>Тег, который нужен на узле.</summary>
     public string Image => _options.Image;

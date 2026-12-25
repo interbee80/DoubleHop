@@ -8,6 +8,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -41,7 +42,7 @@ public sealed class DiskSpaceStep : AbstractPipeStep
         _options = options ?? new DiskCheckStepOptions();
     }
 
-    public override string Title => $"Место: {_node.Title}";
+    public override string Title => Localizer.F("Steps.DiskSpace.Title", ("node", _node.Title));
 
     /// <summary>Итог проверки для карточки: сколько свободно и сколько нужно.</summary>
     public string? Result { get; private set; }

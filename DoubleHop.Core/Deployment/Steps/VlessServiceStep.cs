@@ -9,6 +9,7 @@ using DoubleHop.Core.Deployment.Vless;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -44,7 +45,7 @@ public sealed class VlessServiceStep : AbstractPipeStep
         _options = options ?? new VlessStepOptions();
     }
 
-    public override string Title => $"VLESS {_service.Title}: {_node.Title}";
+    public override string Title => Localizer.F("Steps.VlessService.Title", ("service", _service.Title), ("node", _node.Title));
 
     /// <summary>Ссылка для клиента: та же, что уходит в шаринг.</summary>
     public string? PublicLink { get; private set; }

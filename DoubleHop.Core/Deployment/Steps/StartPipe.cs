@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DoubleHop.Core.Deployment.Exceptions;
 using DoubleHop.Core.Enums;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -12,7 +13,7 @@ public class StartPipe: AbstractPipeStep
 {
     private readonly object _runPipeLocker = new object();
 
-    public override string Title => "Старт пайпа";
+    public override string Title => Localizer.T("Steps.StartPipe.Title");
 
     /// <summary>Корень ничего не делает: он только точка входа для <see cref="RunPipe"/>.</summary>
     protected override Task RunStepPipe(CancellationToken cancellationToken) => Task.CompletedTask;

@@ -10,6 +10,7 @@ using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Deployment.Telegram;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -93,7 +94,7 @@ public sealed class TelegramKeysStep : AbstractPipeStep
     /// <summary>
     /// Заголовок называет основной источник — узел, где живёт прокси.
     /// </summary>
-    public override string Title => $"Внешние ключи Telegram: {Primary.Title}";
+    public override string Title => Localizer.F("Steps.TelegramKeys.Title", ("node", Primary.Title));
 
     /// <summary>Основной источник: первый узел в списке.</summary>
     private TelegramKeysSource Primary => _sources.FirstOrDefault(source => !source.IsLocal) ?? _sources[0];

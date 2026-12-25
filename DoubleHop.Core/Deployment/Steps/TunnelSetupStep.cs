@@ -12,6 +12,7 @@ using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Deployment.Validation;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -65,7 +66,7 @@ public sealed class TunnelSetupStep : AbstractPipeStep
     /// <summary>Клиентские подсети, которые приходят со стороны A.</summary>
     private readonly IReadOnlyList<string> _clientSubnets;
 
-    public override string Title => $"Туннель: {_tunnel.Title}";
+    public override string Title => Localizer.F("Steps.TunnelSetup.Title", ("tunnel", _tunnel.Title));
 
     /// <summary>Итог: что сделали и чем закончилось.</summary>
     public string? Result { get; private set; }

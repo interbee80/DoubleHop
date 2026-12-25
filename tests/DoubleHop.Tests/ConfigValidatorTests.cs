@@ -14,8 +14,15 @@ namespace DoubleHop.Tests;
 /// Тесты держат именно правила, а не их текст: сообщения могут меняться, а вот «пересечение
 /// подсетей должно находиться» — контракт, ради которого шаг проверки и существует.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class ConfigValidatorTests
 {
+    public ConfigValidatorTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Стороны туннеля обязаны быть в одной подсети — на этом держится маршрут")]
     public void TunnelSidesMustShareSubnet()

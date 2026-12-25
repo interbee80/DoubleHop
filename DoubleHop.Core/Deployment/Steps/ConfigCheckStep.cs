@@ -7,6 +7,7 @@ using DoubleHop.Core.Deployment.Exceptions;
 using DoubleHop.Core.Deployment.Validation;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Services;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -34,7 +35,7 @@ public sealed class ConfigCheckStep : AbstractPipeStep
         _project = project ?? throw new ArgumentNullException(nameof(project));
     }
 
-    public override string Title => "Проверка конфигурации";
+    public override string Title => Localizer.T("Steps.ConfigCheck.Title");
 
     /// <summary>Найденные проблемы; пусто — конфигурация сходится.</summary>
     public IReadOnlyList<ConfigProblem> Problems { get; private set; } = [];

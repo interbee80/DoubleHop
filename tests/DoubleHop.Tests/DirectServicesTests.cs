@@ -22,8 +22,15 @@ namespace DoubleHop.Tests;
 /// в модели, порт для клиента (у прямого — порт контейнера), проверки конфигурации и состав
 /// графа пайпа. Туннельный сценарий проверяют остальные наборы тестов — он меняться не должен.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class DirectServicesTests
 {
+    public DirectServicesTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Маршрут — одно поле: новый маршрут заменяет прежний, идентификатор следует за ним")]
     public void RouteReplacesPreviousOne()

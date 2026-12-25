@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using DoubleHop.Core.Deployment.Exceptions;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -37,7 +38,7 @@ public sealed class SshCheckStep : AbstractPipeStep
         _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
     }
 
-    public override string Title => $"SSH: {_node.Title}";
+    public override string Title => Localizer.F("Steps.SshCheck.Title", ("node", _node.Title));
 
     /// <summary>Что удалось узнать при успешной проверке — для журнала и сводки.</summary>
     public string? Result { get; private set; }

@@ -9,6 +9,7 @@ using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -44,7 +45,7 @@ public sealed class Socks5ServiceStep : AbstractPipeStep
         _options = options ?? new Socks5StepOptions();
     }
 
-    public override string Title => $"SOCKS5 {_service.Title}: {_node.Title}";
+    public override string Title => Localizer.F("Steps.Socks5Service.Title", ("service", _service.Title), ("node", _node.Title));
 
     /// <summary>Ссылка для клиента: та же, что уходит в шаринг.</summary>
     public string? PublicLink { get; private set; }

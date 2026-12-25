@@ -12,6 +12,7 @@ using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -55,7 +56,7 @@ public sealed class FirewallPortsStep : AbstractPipeStep
     /// <summary>Сервисы этого туннеля: их публичные порты открываются на стороне A.</summary>
     private readonly IReadOnlyList<AbstractServiceViewModels> _services;
 
-    public override string Title => $"Порты: {_tunnel.Title}";
+    public override string Title => Localizer.F("Steps.FirewallPorts.Title", ("tunnel", _tunnel.Title));
 
     public string? Result { get; private set; }
 

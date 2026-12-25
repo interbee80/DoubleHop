@@ -8,6 +8,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -60,7 +61,7 @@ public sealed class DirectRoutingStep : AbstractPipeStep
         _options = options ?? new DirectRoutingStepOptions();
     }
 
-    public override string Title => $"Маршрутизация: {_node.Title} ({_interface})";
+    public override string Title => Localizer.F("Steps.DirectRouting.Title", ("node", _node.Title), ("interface", _interface));
 
     public string? Result { get; private set; }
 

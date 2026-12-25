@@ -10,6 +10,7 @@ using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -46,7 +47,7 @@ public sealed class DockerPruneStep : AbstractPipeStep
         _options = options ?? new PruneStepOptions();
     }
 
-    public override string Title => $"Очистка: {_node.Title}";
+    public override string Title => Localizer.F("Steps.DockerPrune.Title", ("node", _node.Title));
 
     /// <summary>Что сделано: «удалено висячих 3, кэш 1.2GB».</summary>
     public string? Result { get; private set; }

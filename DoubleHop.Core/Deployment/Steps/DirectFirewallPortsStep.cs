@@ -10,6 +10,7 @@ using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -64,7 +65,7 @@ public sealed class DirectFirewallPortsStep : AbstractPipeStep
         _options = options ?? new FirewallPortsStepOptions();
     }
 
-    public override string Title => $"Порты: {_node.Title}";
+    public override string Title => Localizer.F("Steps.DirectFirewallPorts.Title", ("node", _node.Title));
 
     public string? Result { get; private set; }
 

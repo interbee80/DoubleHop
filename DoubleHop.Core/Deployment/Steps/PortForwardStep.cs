@@ -10,6 +10,7 @@ using DoubleHop.Core.Deployment.Validation;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -61,7 +62,7 @@ public sealed class PortForwardStep : AbstractPipeStep
         _options = options ?? new PortForwardStepOptions();
     }
 
-    public override string Title => $"Проброс {_service.Title}";
+    public override string Title => Localizer.F("Steps.PortForward.Title", ("service", _service.Title));
 
     public string? Result { get; private set; }
 

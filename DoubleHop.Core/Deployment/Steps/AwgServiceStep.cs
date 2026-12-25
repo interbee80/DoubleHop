@@ -10,6 +10,7 @@ using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Ssh;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Deployment.Steps;
 
@@ -47,7 +48,7 @@ public sealed class AwgServiceStep : AbstractPipeStep
         _options = options ?? new AwgContainerStepOptions();
     }
 
-    public override string Title => $"Сервис {_service.Title}: {_node.Title}";
+    public override string Title => Localizer.F("Steps.AwgService.Title", ("service", _service.Title), ("node", _node.Title));
 
     /// <summary>Интерфейс сервиса на узле.</summary>
     public string? Interface { get; private set; }

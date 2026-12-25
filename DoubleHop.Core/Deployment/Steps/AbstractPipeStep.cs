@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DoubleHop.Core.Deployment.Exceptions;
 using DoubleHop.Core.Enums;
+using DoubleHop.Core.Localization;
 using DoubleHop.Core.Mvvm;
 
 namespace DoubleHop.Core.Deployment.Steps;
@@ -58,11 +59,13 @@ public abstract class AbstractPipeStep: ObservableObject
     /// <remarks>
     /// Пока шаг не начинался, пояснения нет — карточка показывает только заголовок.
     /// Для пропущенных и прерванных шагов сообщение не про сам шаг, а про его судьбу.
+    /// Текст берётся из файла языка в момент обращения; уже показанное пояснение при смене
+    /// языка не переписывается — шаг к этому моменту завершён (правило F5).
     /// </remarks>
     public virtual string? Detail => Status switch
     {
-        PipeStepStatus.Lorn => "не выполнено: предыдущий шаг завершился ошибкой",
-        PipeStepStatus.Canceled => "прервано",
+        PipeStepStatus.Lorn => Localizer.T("Steps.Detail.Lorn"),
+        PipeStepStatus.Canceled => Localizer.T("Steps.Detail.Canceled"),
         _ => Exception?.Message,
     };
 
@@ -206,21 +209,22 @@ public abstract class AbstractPipeStep: ObservableObject
     {
         if (!IsDependsOnComplete)
         {
-            Exception = new DeploymentException("Пайп не может быть запущен. Предыдущие шаги не выполнены");
+            Exception = new DeploymentException(Localizer.T("Steps.Error.DependenciesNotComplete"));
             SetStatus(PipeStepStatus.Error);
             return;
         }
 
         if (!IsReadyRun)
         {
-            Exception = new DeploymentException($"Пайп не может быть запущен. Изначальное состояние `{Status}` не верно.");
+            Exception = new DeploymentException(
+                Localizer.F("Steps.Error.NotReady", ("status", Status)));
             SetStatus(PipeStepStatus.Error);
             return;
         }
 
         if (!CanRun)
         {
-            Exception = new DeploymentException("Пайп не может быть запущен. Необработанные условия не выполнены.");
+            Exception = new DeploymentException(Localizer.T("Steps.Error.ConditionsNotMet"));
             SetStatus(PipeStepStatus.Error);
             return;
         }

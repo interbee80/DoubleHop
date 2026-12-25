@@ -21,8 +21,15 @@ namespace DoubleHop.Tests;
 /// Тесты держат три вещи, которые легко сломать при таком переходе: синхронизацию
 /// идентификатора маршрута, чтение старых файлов и неизменность поведения обоих режимов.
 /// </remarks>
+[Collection(LocalizationCollection.Name)]
 public class ServiceRouteTests
 {
+    public ServiceRouteTests()
+    {
+        // Тексты шагов и проверок приходят из файла языка — берём эталонный английский.
+        TestLanguage.EnsureEnglish();
+    }
+
     [Fact]
     [Trait("Purpose", "Туннель и VPS — оба маршруты: интерфейс отдаёт их идентификатор и название")]
     public void RouteTypesImplementInterface()
