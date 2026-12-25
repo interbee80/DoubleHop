@@ -42,6 +42,7 @@
     "Dialog.Qr.Empty": "Nothing to encode: there is no data",
     "Dialog.Qr.TooLong": "QR code not built: the data is too long",
     "Dialog.Warning": "Warning",
+    "Donate.Tooltip": "Support the project",
     "Enum.ProtocolType.Tunnel": "Tunnel",
     "Enum.ProtocolType.Vps": "VPS",
     "Error.Awg.AddressInvalid": "the service address «{address}» is invalid (IP/mask expected)",

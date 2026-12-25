@@ -42,6 +42,7 @@
     "Dialog.Qr.Empty": "Нечего кодировать: данных нет",
     "Dialog.Qr.TooLong": "QR не построен: данные слишком длинные для кода",
     "Dialog.Warning": "Внимание",
+    "Donate.Tooltip": "Поддержать проект",
     "Enum.ProtocolType.Tunnel": "Туннель",
     "Enum.ProtocolType.Vps": "VPS",
     "Error.Awg.AddressInvalid": "некорректный адрес сервиса «{address}» (нужно IP/маска)",

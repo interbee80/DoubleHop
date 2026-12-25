@@ -86,16 +86,35 @@
                      к общему синглтону Loc и перечитываются по событию смены языка. -->
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right"
                             VerticalAlignment="Center">
+                    
                     <Button x:Name="LanguageButton" Style="{StaticResource MiniIconButton}"
+                            Width="36" Height="36"
                             Click="OnLanguageButtonClick"
                             ToolTip="{loc:Tr Language.Tooltip}"
                             AutomationProperties.Name="{loc:Tr Language.Tooltip}"
                             AutomationProperties.AutomationId="LanguageButton">
-                        <Border x:Name="LanguageFlag" Width="16" Height="16" CornerRadius="2" ClipToBounds="True">
+                        <Border x:Name="LanguageFlag" Width="32" Height="32" CornerRadius="2" ClipToBounds="True">
                             <TextBlock x:Name="LanguageLetters" Text="EN" FontSize="8" FontWeight="Bold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                     </Button>
+                    <!-- Донат: одна картинка на 36 кадров (6×6 по 32×32), кадры идут слева
+                         направо, сверху вниз. Клик открывает список платформ, выбор
+                         открывает сайт в браузере по умолчанию. -->
+                    <Button x:Name="DonateButton" Style="{StaticResource MiniIconButton}"
+                            Width="36" Height="36"
+                            Margin="0,0,2,0"
+                            Click="OnDonateButtonClick"
+                            ToolTip="{loc:Tr Donate.Tooltip}"
+                            AutomationProperties.Name="{loc:Tr Donate.Tooltip}"
+                            AutomationProperties.AutomationId="DonateButton">
+                        <controls:AnimatedSprite Width="32" Height="32" CornerRadius="3"
+                                                 Sheet="pack://application:,,,/DoubleHop2;component/Resources/donatesprite.png"
+                                                 FrameWidth="32" FrameHeight="32"
+                                                 Columns="6" FrameCount="36"/>
+                    </Button>
+
+
                 </StackPanel>
             </DockPanel>
         </Border>

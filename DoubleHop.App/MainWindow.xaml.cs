@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -337,6 +338,81 @@ public partial class MainWindow : Window
             RefreshLanguageButton();
         else
             Dispatcher.Invoke(RefreshLanguageButton);
+    }
+
+    #endregion
+
+    #region Донаты
+
+    /// <summary>
+    /// Платформы для донатов: название для меню и адрес, который откроется в браузере.
+    /// </summary>
+    /// <remarks>
+    /// Список намеренно вшит в код: платформ единицы, меняются они редко, и держать их
+    /// в файле проекта незачем — реквизиты не относятся к данным схемы. Порядок значим:
+    /// первый пункт в меню — основной. Названия платформ — бренды, поэтому не переводятся.
+    /// </remarks>
+    private static readonly (string Name, string Url)[] DonatePlatforms =
+    [
+        ("Donatty", "https://donatty.com/theinterv"),
+        ("Lava", "https://app.lava.top/2956021710"),
+    ];
+
+    /// <summary>
+    /// Клик по кнопке донатов: список платформ, как у кнопки языка.
+    /// </summary>
+    /// <remarks>
+    /// Список собирается из <see cref="DonatePlatforms"/> и пересобирается при каждом открытии:
+    /// пунктов мало, а так не нужно следить за актуальностью однажды построенного меню.
+    /// </remarks>
+    private void OnDonateButtonClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = DonateButton,
+            Placement = PlacementMode.Bottom,
+        };
+
+        foreach (var (name, url) in DonatePlatforms)
+        {
+            var item = new MenuItem
+            {
+                Header = name,
+                ToolTip = url,
+                Tag = url,
+            };
+
+            item.Click += OnDonatePlatformClick;
+            menu.Items.Add(item);
+        }
+
+        DonateButton.ContextMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Выбор платформы: адрес открывается системным браузером.</summary>
+    /// <remarks>
+    /// <c>UseShellExecute</c> обязателен: без него <see cref="Process.Start(string)"/> пытается
+    /// запустить файл как программу и падает на https-адресе. Неудачу показываем тем же текстом,
+    /// что и шаринг ссылок, — отдельный ключ здесь ничего не добавит.
+    /// </remarks>
+    private void OnDonatePlatformClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string url })
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(
+                Localizer.F("Share.Link.OpenFailed", ("message", exception.Message)),
+                Localizer.T("Share.Link.Title"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     #endregion
