@@ -93,6 +93,7 @@
     "Error.Remote.Hint.Network": "узел не доходит до внешнего адреса: проверьте DNS и исходящие соединения",
     "Error.Remote.Hint.NoMemory": "на узле не хватает памяти: закройте лишние процессы или возьмите сервер крупнее",
     "Error.Remote.Hint.NoSpace": "на узле кончилось место: освободите диск и запустите шаг снова (df -h, du -sh /var/lib/docker, docker system prune -af, apt-get clean, journalctl --vacuum-size=100M)",
+    "Error.Secret.VaultUnavailable": "Не удалось сохранить секрет в защищённое хранилище устройства: проверьте, что устройство разблокировано и приложению разрешён доступ",
     "Error.Socks5.CredentialsInvalid": "логин и пароль не должны содержать ': на ', '@', '/' и пробелы: они ломают ссылку",
     "Error.Socks5.PasswordMissing": "не задан пароль: прокси должен пускать только своих",
     "Error.Socks5.UserMissing": "не задан логин: открытый SOCKS5 находят сканеры за минуты",

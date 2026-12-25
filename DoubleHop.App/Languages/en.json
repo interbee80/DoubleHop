@@ -93,6 +93,7 @@
     "Error.Remote.Hint.Network": "the node cannot reach the external address: check DNS and outbound connections",
     "Error.Remote.Hint.NoMemory": "the node is short of memory: close extra processes or take a bigger server",
     "Error.Remote.Hint.NoSpace": "the node is out of disk space: free it up and run the step again (df -h, du -sh /var/lib/docker, docker system prune -af, apt-get clean, journalctl --vacuum-size=100M)",
+    "Error.Secret.VaultUnavailable": "Could not save the secret to the device secure storage: check that the device is unlocked and the app is allowed to use it",
     "Error.Socks5.CredentialsInvalid": "the login and password must not contain ':', '@', '/' or spaces: they break the link",
     "Error.Socks5.PasswordMissing": "no password is set: the proxy must let in only its own users",
     "Error.Socks5.UserMissing": "no login is set: an open SOCKS5 is found by scanners within minutes",
