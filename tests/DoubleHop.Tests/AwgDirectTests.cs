@@ -39,9 +39,9 @@ public class AwgDirectTests
         var project = DirectAwgProject(out _, out _);
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(!problems.Any(text => text.Contains("не поддерживает развёртывание напрямую", StringComparison.Ordinal)),
+        Assert.True(!problems.Any(text => text.Contains("does not support direct deployment", StringComparison.Ordinal)),
             "прямой AWG не должен считаться неподдерживаемым: " + Describe(problems));
-        Assert.True(!problems.Any(text => text.Contains("не задан порт", StringComparison.Ordinal)),
+        Assert.True(!problems.Any(text => text.Contains("client port is not set", StringComparison.Ordinal)),
             "порт у AWG задан — ругаться не на что: " + Describe(problems));
         Check.NoProblems(problems, "проект с прямым AWG");
     }
@@ -184,7 +184,7 @@ public class AwgDirectTests
 
         var problems = Messages(ConfigValidator.Validate(project, _ => false));
 
-        var message = problems.SingleOrDefault(text => text.Contains("не поддерживает развёртывание напрямую", StringComparison.Ordinal));
+        var message = problems.SingleOrDefault(text => text.Contains("does not support direct deployment", StringComparison.Ordinal));
 
         Assert.True(message is not null, "неподдерживаемый прямой режим должен быть назван: " + Describe(problems));
         Assert.True(message!.Contains("Socks5", StringComparison.Ordinal),

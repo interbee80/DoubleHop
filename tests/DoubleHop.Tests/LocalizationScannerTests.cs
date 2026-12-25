@@ -138,6 +138,10 @@ public sealed class LocalizationScannerTests
         Assert.Contains("Main.Menu.File.Save", keys);
         Assert.Contains("Settings.Title", keys);
         Assert.Contains("Control.Protocol.Copy", keys);
+
+        // Ключи из Core: сообщения проверок конфигурации и заголовки шагов пайпа.
+        Assert.Contains("Issue.Tunnel.DifferentSubnets", keys);
+        Assert.Contains("Steps.ConfigCheck.Title", keys);
     }
 
     [Fact]
@@ -333,13 +337,21 @@ public sealed class LocalizationScannerTests
             }
         }
 
-        foreach (var path in SourceFiles(".cs"))
+        foreach (var path in SourceFiles(".cs").Concat(CoreSourceFiles()))
         {
             var text = File.ReadAllText(path);
 
+            // Прямые вызовы переводчика.
             foreach (System.Text.RegularExpressions.Match match in
                      System.Text.RegularExpressions.Regex.Matches(
                          text, @"Localizer\.(?:T|F|Plural)\(\s*""([^""]+)"""))
+            {
+                Add(match.Groups[1].Value);
+            }
+
+            // Проверки конфигурации идут через хелпер Problem("ключ", …): ключ — первый аргумент.
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(text, @"\bProblem\(\s*""([^""]+)"""))
             {
                 Add(match.Groups[1].Value);
             }

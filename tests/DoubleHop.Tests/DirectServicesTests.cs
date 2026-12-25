@@ -218,8 +218,8 @@ public class DirectServicesTests
         var empty = new ProjectViewModel();
         var emptyProblems = Messages(ConfigValidator.Validate(empty));
 
-        Assert.True(emptyProblems.Any(text => text.Contains("разворачивать нечего", StringComparison.Ordinal)),
-            "пустой проект обязан сообщать, что разворачивать нечего: " + Describe(emptyProblems));
+        Assert.True(emptyProblems.Any(text => text.Contains("nothing to deploy", StringComparison.Ordinal)),
+            "пустой проект обязан сообщать, что nothing to deploy: " + Describe(emptyProblems));
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public class DirectServicesTests
 
         Check.NoProblems([], "заглушка");
         Assert.True(Messages(ConfigValidator.Validate(orphanProject))
-                .Any(text => text.Contains("не задан маршрут", StringComparison.Ordinal)),
+                .Any(text => text.Contains("no route is set", StringComparison.Ordinal)),
             "сервис без размещения — ошибка");
 
         // Маршрут один, поэтому «оба сразу» невозможно: назначение просто заменяет прежний.
@@ -250,14 +250,14 @@ public class DirectServicesTests
         var withoutAddress = new MtProtoServiceViewModels { Title = "Без адреса", ServiceRoute = new VpsViewModels { Title = "Пустой" } };
         var withoutAddressProblems = Messages(ConfigValidator.Validate(ProjectOf(node, withoutAddress)));
 
-        Assert.True(withoutAddressProblems.Any(text => text.Contains("не задан публичный адрес", StringComparison.Ordinal)),
+        Assert.True(withoutAddressProblems.Any(text => text.Contains("has no public address", StringComparison.Ordinal)),
             "пустой адрес узла — ошибка: " + Describe(withoutAddressProblems));
 
         // Прямой сервис с нулевым портом контейнера.
         var withoutPort = new Sock5ServiceViewModels { Title = "Без порта", ServiceRoute = node, TargetPort = 0 };
         var withoutPortProblems = Messages(ConfigValidator.Validate(ProjectOf(node, withoutPort)));
 
-        Assert.True(withoutPortProblems.Any(text => text.Contains("не задан порт для клиента", StringComparison.Ordinal)),
+        Assert.True(withoutPortProblems.Any(text => text.Contains("client port is not set", StringComparison.Ordinal)),
             "нулевой порт контейнера — ошибка: " + Describe(withoutPortProblems));
     }
 
@@ -272,7 +272,7 @@ public class DirectServicesTests
 
         var sameNode = Messages(ConfigValidator.Validate(ProjectOf(node, first, second)));
 
-        Assert.True(sameNode.Any(text => text.Contains("занят дважды", StringComparison.Ordinal)),
+        Assert.True(sameNode.Any(text => text.Contains("is taken twice", StringComparison.Ordinal)),
             "два прямых сервиса на одном узле с одним портом — конфликт: " + Describe(sameNode));
 
         // Тот же порт, но на другом узле — не конфликт.
@@ -281,7 +281,7 @@ public class DirectServicesTests
 
         var differentNodes = Messages(ConfigValidator.Validate(ProjectOf(node, otherNode, first, third)));
 
-        Assert.True(!differentNodes.Any(text => text.Contains("занят дважды", StringComparison.Ordinal)),
+        Assert.True(!differentNodes.Any(text => text.Contains("is taken twice", StringComparison.Ordinal)),
             "одинаковый порт на разных узлах конфликтом не является: " + Describe(differentNodes));
     }
 
@@ -294,7 +294,7 @@ public class DirectServicesTests
 
         var problems = Messages(ConfigValidator.Validate(ProjectOf(node, service)));
 
-        Assert.True(problems.Any(text => text.Contains("занят дважды", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("is taken twice", StringComparison.Ordinal)),
             "порт 22 занят SSH узла: " + Describe(problems));
     }
 
@@ -321,7 +321,7 @@ public class DirectServicesTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("имя контейнера", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("container name", StringComparison.Ordinal)),
             "конфликт имени контейнера на одном узле должен находиться: " + Describe(problems));
     }
 

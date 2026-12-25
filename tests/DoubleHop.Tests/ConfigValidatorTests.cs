@@ -34,7 +34,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("разных подсетях", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("different subnets", StringComparison.Ordinal)),
             "разные подсети сторон должны находиться: " + Describe(problems));
     }
 
@@ -48,7 +48,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("пересекается с подсетью туннеля", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("overlaps the subnet of tunnel", StringComparison.Ordinal)),
             "пересечение с подсетью туннеля должно находиться: " + Describe(problems));
     }
 
@@ -62,7 +62,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("пересекаются", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("overlap", StringComparison.Ordinal)),
             "пересечение клиентских подсетей на одном узле должно находиться: " + Describe(problems));
     }
 
@@ -81,7 +81,7 @@ public class ConfigValidatorTests
             .Concat(Messages(ConfigValidator.Validate(second)))
             .ToArray();
 
-        Assert.True(problems.All(text => !text.Contains("пересекаются", StringComparison.Ordinal)),
+        Assert.True(problems.All(text => !text.Contains("overlap", StringComparison.Ordinal)),
             "подсети на разных узлах не должны считаться конфликтом: " + Describe(problems));
     }
 
@@ -106,7 +106,7 @@ public class ConfigValidatorTests
 
         var problems = Messages(ConfigValidator.Validate(project));
 
-        Assert.True(problems.Any(text => text.Contains("совпадает с портом HTTPS", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("equals the HTTPS port", StringComparison.Ordinal)),
             "совпадение HTTPS и HTTP портов должно находиться: " + Describe(problems));
     }
 

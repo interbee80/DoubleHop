@@ -275,7 +275,7 @@ public class ServiceRouteTests
             .Select(problem => problem.Message)
             .ToArray();
 
-        Assert.True(problems.Any(text => text.Contains("не задан маршрут", StringComparison.Ordinal)),
+        Assert.True(problems.Any(text => text.Contains("no route is set", StringComparison.Ordinal)),
             "сервис без маршрута должен быть назван: " + string.Join(" | ", problems));
     }
 

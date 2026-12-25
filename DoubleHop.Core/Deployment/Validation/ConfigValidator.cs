@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DoubleHop.Core.Deployment.Options;
 using DoubleHop.Core.Enums;
+using DoubleHop.Core.Localization;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Models.Services;
 using DoubleHop.Core.Services;
@@ -46,11 +47,7 @@ public static class ConfigValidator
         // Разворачивать нечего — только если нет ни туннелей, ни сервисов с прямым размещением.
         // Проект из одних прямых сервисов вполне рабочий: один узел, контейнер на нём.
         if (tunnels.Length == 0 && directServices.Length == 0)
-        {
-            problems.Add(new ConfigProblem(
-                "нет ни одного включённого туннеля и ни одного сервиса с прямым размещением — " +
-                "разворачивать нечего", $"проект «{project.Name}»"));
-        }
+            problems.Add(Problem("Issue.Project.NothingToDeploy", ProjectSubject(project)));
 
         foreach (var tunnel in tunnels)
             problems.AddRange(ValidateTunnel(tunnel));
@@ -79,7 +76,7 @@ public static class ConfigValidator
         foreach (var tunnel in project.Tunnels.Where(tunnel => tunnel.On))
         {
             var name = Consts.Markers.TunnelContainer(tunnel.AmneziaConfig.Interface);
-            var owner = $"туннель «{tunnel.Title}»";
+            var owner = TunnelSubject(tunnel.Title);
 
             if (tunnel.VpsA is { } client)
                 usages.Add(new ContainerUsage(client.Id, client.Title, name, owner));
@@ -90,7 +87,7 @@ public static class ConfigValidator
 
         foreach (var service in project.Services.Where(service => service.On))
         {
-            var owner = $"сервис «{service.Title}»";
+            var owner = ServiceSubject(service.Title);
 
             // Прямой сервис живёт на своём VPS: там же его контейнер, и там же ловится
             // конфликт имени с контейнером туннеля или другого прямого сервиса.
@@ -138,20 +135,21 @@ public static class ConfigValidator
         {
             if (tunnel.VpsB is { } server && tunnel.ListenPort > 0)
                 usages.Add(new PortUsage(server.Id, server.Title, tunnel.ListenPort, NetProtocol.Udp,
-                    $"туннель «{tunnel.Title}»"));
+                    TunnelSubject(tunnel.Title)));
         }
 
         foreach (var service in project.Services.Where(service => service.On))
         {
             var protocol = TransportOf(service.Protocol);
-            var owner = $"сервис «{service.Title}»";
+            var owner = ServiceSubject(service.Title);
 
             // Прямой сервис занимает на своём узле ровно те порты, которые открывает:
             // публичный порт узла A и порт контейнера здесь не участвуют вовсе.
             if (service.ServiceRoute is VpsViewModels directHost)
             {
                 foreach (var port in service.EntryPorts.Where(port => port > 0).Distinct())
-                    usages.Add(new PortUsage(directHost.Id, directHost.Title, port, protocol, $"{owner} (прямой)"));
+                    usages.Add(new PortUsage(directHost.Id, directHost.Title, port, protocol,
+                        OwnerOf(owner, "Issue.Owner.Direct")));
 
                 continue;
             }
@@ -169,13 +167,13 @@ public static class ConfigValidator
                     if (pair.PublicPort > 0 && tunnel.VpsA is { } client)
                     {
                         usages.Add(new PortUsage(client.Id, client.Title, pair.PublicPort, protocol,
-                            $"{owner} (публичный)"));
+                            OwnerOf(owner, "Issue.Owner.Public")));
                     }
 
                     if (pair.TargetPort > 0 && tunnel.VpsB is { } server)
                     {
                         usages.Add(new PortUsage(server.Id, server.Title, pair.TargetPort, protocol,
-                            $"{owner} (на B)"));
+                            OwnerOf(owner, "Issue.Owner.OnB")));
                     }
                 }
 
@@ -184,7 +182,8 @@ public static class ConfigValidator
 
             // Остальные сервисы (AmneziaWG) слушают только на A: на B у них ничего нет.
             if (service.PublicPort > 0 && tunnel.VpsA is { } single)
-                usages.Add(new PortUsage(single.Id, single.Title, service.PublicPort, protocol, $"{owner} (публичный)"));
+                usages.Add(new PortUsage(single.Id, single.Title, service.PublicPort, protocol,
+                    OwnerOf(owner, "Issue.Owner.Public")));
         }
 
         return usages;
@@ -193,60 +192,57 @@ public static class ConfigValidator
     /// <summary>Адреса сторон одного туннеля.</summary>
     private static IEnumerable<ConfigProblem> ValidateTunnel(TunnelViewModels tunnel)
     {
-        var subject = $"туннель «{tunnel.Title}»";
+        var subject = TunnelSubject(tunnel.Title);
 
         if (tunnel.VpsA is null || tunnel.VpsB is null)
         {
-            yield return new ConfigProblem("не заданы обе стороны: нужно указать узлы A и B", subject);
+            yield return Problem("Issue.Tunnel.SidesMissing", subject);
             yield break;
         }
 
         if (ReferenceEquals(tunnel.VpsA, tunnel.VpsB))
         {
-            yield return new ConfigProblem($"стороны A и B — один и тот же узел «{tunnel.VpsA.Title}»", subject);
+            yield return Problem("Issue.Tunnel.SameNode", subject, ("node", tunnel.VpsA.Title));
             yield break;
         }
 
         if (tunnel.ListenPort == 0)
-            yield return new ConfigProblem("не задан порт туннеля", subject);
+            yield return Problem("Issue.Tunnel.PortMissing", subject);
 
         if (!Network.TryParse(tunnel.PeerA.Address, out var a))
         {
-            yield return new ConfigProblem($"у стороны A некорректный адрес «{tunnel.PeerA.Address}» (нужно IP/маска)", subject);
+            yield return Problem("Issue.Tunnel.AddressInvalidA", subject, ("address", tunnel.PeerA.Address));
             yield break;
         }
 
         if (!Network.TryParse(tunnel.PeerB.Address, out var b))
         {
-            yield return new ConfigProblem($"у стороны B некорректный адрес «{tunnel.PeerB.Address}» (нужно IP/маска)", subject);
+            yield return Problem("Issue.Tunnel.AddressInvalidB", subject, ("address", tunnel.PeerB.Address));
             yield break;
         }
 
         if (a.Address.AddressFamily != b.Address.AddressFamily)
         {
-            yield return new ConfigProblem(
-                $"адреса сторон разного семейства: {tunnel.PeerA.Address} и {tunnel.PeerB.Address}", subject);
+            yield return Problem("Issue.Tunnel.FamilyMismatch", subject,
+                ("a", tunnel.PeerA.Address), ("b", tunnel.PeerB.Address));
             yield break;
         }
 
         if (a.Prefix != b.Prefix)
         {
-            yield return new ConfigProblem(
-                $"у сторон разная маска: /{a.Prefix} и /{b.Prefix} — адреса должны быть в одной подсети", subject);
+            yield return Problem("Issue.Tunnel.MaskMismatch", subject, ("a", a.Prefix), ("b", b.Prefix));
             yield break;
         }
 
         if (!a.SameSubnet(b))
         {
-            yield return new ConfigProblem(
-                $"стороны в разных подсетях: {a.Cidr} и {b.Cidr}", subject);
+            yield return Problem("Issue.Tunnel.DifferentSubnets", subject, ("a", a.Cidr), ("b", b.Cidr));
             yield break;
         }
 
         if (a.Address.Equals(b.Address))
         {
-            yield return new ConfigProblem(
-                $"адреса сторон совпадают ({a.Address}): у каждой стороны должен быть свой", subject);
+            yield return Problem("Issue.Tunnel.SameAddress", subject, ("address", a.Address));
         }
     }
 
@@ -272,12 +268,11 @@ public static class ConfigValidator
     {
         foreach (var service in project.Services.Where(service => service.On))
         {
-            var subject = $"сервис «{service.Title}»";
+            var subject = ServiceSubject(service.Title);
 
             if (service.ServiceRoute is null)
             {
-                yield return new ConfigProblem(
-                    "не задан маршрут: перетащите в карточку сервиса туннель или VPS", subject);
+                yield return Problem("Issue.Service.RouteMissing", subject);
                 continue;
             }
 
@@ -290,19 +285,17 @@ public static class ConfigValidator
                 // как объяснение. Дальше по сервису не идём: причину уже назвали.
                 var title = ServiceKinds.TryGet(service.Protocol, out var kind) ? kind.Title : service.Protocol.ToString();
 
-                yield return new ConfigProblem(
-                    $"протокол {title} не поддерживает развёртывание напрямую на VPS", subject);
+                yield return Problem("Issue.Service.DirectUnsupported", subject, ("protocol", title));
                 continue;
             }
 
             if (service.EntryPort == 0)
-                yield return new ConfigProblem("не задан порт для клиента: клиенту некуда подключаться", subject);
+                yield return Problem("Issue.Service.ClientPortMissing", subject);
 
             if (string.IsNullOrWhiteSpace(directNode.ClientAddress))
             {
-                yield return new ConfigProblem(
-                    $"у узла «{directNode.Title}» не задан публичный адрес: " +
-                    "в ссылке не будет адреса сервера", subject);
+                yield return Problem("Issue.Service.NodeAddressMissing", subject,
+                    ("node", directNode.Title));
             }
 
             // Порты наружу у одного сервиса должны различаться: это разные прослушивания
@@ -313,9 +306,8 @@ public static class ConfigValidator
 
             if (entryPorts.Distinct().Count() != entryPorts.Length)
             {
-                yield return new ConfigProblem(
-                    $"порты наружу совпадают ({string.Join(", ", entryPorts)}): на узле они должны быть разными",
-                    subject);
+                yield return Problem("Issue.Service.EntryPortsClash", subject,
+                    ("ports", string.Join(", ", entryPorts)));
             }
         }
     }
@@ -324,27 +316,26 @@ public static class ConfigValidator
     {
         foreach (var service in project.Services.Where(service => service.On && service.ServiceRoute is TunnelViewModels))
         {
-            var subject = $"сервис «{service.Title}»";
+            var subject = ServiceSubject(service.Title);
 
             // Прямой сервис сюда не попадает: у него нет проброса, а порт проверяет
             // ValidatePlacement. Условие выше (Tunnel задан) это и обеспечивает.
 
             if (service.PublicPort == 0)
-                yield return new ConfigProblem("не задан публичный порт на стороне A", subject);
+                yield return Problem("Issue.Service.PublicPortMissing", subject);
 
             // У сервиса с контейнером на B должна быть хотя бы одна пара «на A → на B»:
             // без неё пробрасывать нечего и сервис снаружи недоступен.
             if (service is PortForwardServiceViewModels forward && forward.Ports.Count == 0)
-                yield return new ConfigProblem("не заданы порты для проброса на сторону B", subject);
+                yield return Problem("Issue.Service.ForwardPortsMissing", subject);
 
             // У веб-прокси два публичных порта на одном узле A, и совпасть они не могут:
             // это два разных прослушивания на одном адресе. Общая проверка занятости такое
             // не ловит — оба правила принадлежат одному сервису, и владелец у них один.
             if (service is TgWebProxyServiceViewModels { HttpPort: > 0 } proxy && proxy.HttpPort == proxy.PublicPort)
             {
-                yield return new ConfigProblem(
-                    $"порт HTTP ({proxy.HttpPort}) совпадает с портом HTTPS ({proxy.PublicPort}): " +
-                    "на узле A они должны быть разными", subject);
+                yield return Problem("Issue.Service.HttpHttpsClash", subject,
+                    ("http", proxy.HttpPort), ("https", proxy.PublicPort));
             }
         }
 
@@ -356,10 +347,10 @@ public static class ConfigValidator
         {
             var owners = conflict.Select(usage => usage.Owner).Distinct(StringComparer.Ordinal).ToArray();
 
-            yield return new ConfigProblem(
-                $"порт {conflict.Key.Port}/{Transport(conflict.Key.Protocol)} занят дважды: " +
-                string.Join(" и ", owners),
-                $"узел «{conflict.First().NodeTitle}»");
+            yield return Problem("Issue.Ports.BusyTwice", NodeSubject(conflict.First().NodeTitle),
+                ("port", conflict.Key.Port),
+                ("transport", Transport(conflict.Key.Protocol)),
+                ("owners", JoinOwners(owners)));
         }
     }
 
@@ -382,9 +373,9 @@ public static class ConfigValidator
         {
             var owners = conflict.Select(usage => usage.Owner).Distinct(StringComparer.Ordinal).ToArray();
 
-            yield return new ConfigProblem(
-                $"имя контейнера «{conflict.Key.Name}» занято дважды: " + string.Join(" и ", owners),
-                $"узел «{conflict.First().NodeTitle}»");
+            yield return Problem("Issue.Containers.NameBusyTwice", NodeSubject(conflict.First().NodeTitle),
+                ("name", conflict.Key.Name),
+                ("owners", JoinOwners(owners)));
         }
     }
 
@@ -434,7 +425,7 @@ public static class ConfigValidator
 
         foreach (var node in nodes)
         {
-            var subject = $"узел «{node.Title}»";
+            var subject = NodeSubject(node.Title);
 
             var tunnels = new List<(TunnelViewModels Tunnel, Network Network)>();
 
@@ -457,9 +448,8 @@ public static class ConfigValidator
 
                 if (!Network.TryParse(subnetText, out var network))
                 {
-                    yield return new ConfigProblem(
-                        $"у сервиса «{service.Title}» некорректный адрес клиентской подсети " +
-                        $"«{subnetText}» (нужно IP/маска)", subject);
+                    yield return Problem("Issue.Service.ClientSubnetInvalid", subject,
+                        ("service", service.Title), ("subnet", subnetText));
                     continue;
                 }
 
@@ -468,9 +458,11 @@ public static class ConfigValidator
                     if (!network.Overlaps(tunnelNetwork))
                         continue;
 
-                    yield return new ConfigProblem(
-                        $"клиентская подсеть сервиса «{service.Title}» ({network.Cidr}) пересекается " +
-                        $"с подсетью туннеля «{tunnel.Title}» ({tunnelNetwork.Cidr})", subject);
+                    yield return Problem("Issue.Service.SubnetOverlapsTunnel", subject,
+                        ("service", service.Title),
+                        ("subnet", network.Cidr),
+                        ("tunnel", tunnel.Title),
+                        ("tunnelSubnet", tunnelNetwork.Cidr));
                 }
 
                 services.Add((service, network));
@@ -483,12 +475,58 @@ public static class ConfigValidator
                     if (!services[first].Network.Overlaps(services[second].Network))
                         continue;
 
-                    yield return new ConfigProblem(
-                        $"клиентские подсети сервисов «{services[first].Service.Title}» " +
-                        $"({services[first].Network.Cidr}) и «{services[second].Service.Title}» " +
-                        $"({services[second].Network.Cidr}) пересекаются", subject);
+                    yield return Problem("Issue.Service.SubnetsOverlap", subject,
+                        ("first", services[first].Service.Title),
+                        ("firstSubnet", services[first].Network.Cidr),
+                        ("second", services[second].Service.Title),
+                        ("secondSubnet", services[second].Network.Cidr));
                 }
             }
         }
     }
+
+    #region Тексты проблем
+
+    /// <summary>
+    /// Проблема с текстом из файла языка: ключ разрешается в момент проверки.
+    /// </summary>
+    /// <remarks>
+    /// Текст фиксируется при создании проблемы: сменившийся позже язык уже показанную причину
+    /// не переписывает (правило F5). Заголовок («узел «…»») переводится тем же способом,
+    /// потому что он виден пользователю в том же списке.
+    /// </remarks>
+    private static ConfigProblem Problem(string key, string subject, params (string Name, object? Value)[] args) =>
+        new(Localizer.F(key, args), subject);
+
+    /// <summary>Проект как владелец проблемы: «проект «…»».</summary>
+    private static string ProjectSubject(ProjectViewModel project) =>
+        Localizer.F("Issue.Subject.Project", ("name", project.Name));
+
+    /// <summary>Туннель как владелец проблемы: «туннель «…»».</summary>
+    private static string TunnelSubject(string title) =>
+        Localizer.F("Issue.Subject.Tunnel", ("title", title));
+
+    /// <summary>Сервис как владелец проблемы: «сервис «…»».</summary>
+    private static string ServiceSubject(string title) =>
+        Localizer.F("Issue.Subject.Service", ("title", title));
+
+    /// <summary>Узел как владелец проблемы: «узел «…»».</summary>
+    private static string NodeSubject(string title) =>
+        Localizer.F("Issue.Subject.Node", ("title", title));
+
+    /// <summary>
+    /// Уточнение владельца занятого ресурса: «сервис «…» (прямой)».
+    /// </summary>
+    /// <remarks>
+    /// Уточнения различают, кто именно занял порт, поэтому они тоже переводятся: иначе
+    /// в английском интерфейсе осталось бы русское «(прямой)».
+    /// </remarks>
+    private static string OwnerOf(string subject, string key) =>
+        Localizer.F(key, ("owner", subject));
+
+    /// <summary>Перечисление владельцев: «а и б».</summary>
+    private static string JoinOwners(string[] owners) =>
+        string.Join(Localizer.T("Issue.Owners.And"), owners);
+
+    #endregion
 }
