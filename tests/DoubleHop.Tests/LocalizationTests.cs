@@ -28,7 +28,10 @@ public sealed class LocalizationTests : IDisposable
 
     public void Dispose()
     {
+        // Возвращаем эталонный английский, а не пустое состояние: соседние тесты читают
+        // переведённый текст и не должны зависеть от того, что этот класс закончил работу.
         Localizer.Reset();
+        TestLanguage.EnsureEnglish();
 
         try
         {
