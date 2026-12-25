@@ -784,4 +784,53 @@
         </Setter>
     </Style>
 
+    <!-- ===== Подсказки =====
+         Свой стиль обязателен: без него подсказка берёт светлый фон из системной темы,
+         а текст наследует светлый Foreground из неявного стиля TextBlock — получается
+         светлое на светлом, и подсказку не прочитать. Здесь фон заметно светлее панелей
+         и карточек (#222836 против #151821 и #1B1F28), текст — основной светлый (#E6EAF2):
+         контраст около 12:1, выше требований WCAG AA.
+         Текст переносится по словам и ограничен по ширине: подсказки к полям длинные,
+         и однострочная подсказка растянулась бы на весь экран. -->
+    <Style TargetType="ToolTip">
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="HasDropShadow" Value="True"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="HorizontalOffset" Value="10"/>
+        <Setter Property="VerticalOffset" Value="10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border x:Name="Bd"
+                            Background="{StaticResource CardHoverBrush}"
+                            BorderBrush="{StaticResource EdgeBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="10,7"
+                            MaxWidth="440">
+                        <Border.Effect>
+                            <!-- Тень отделяет подсказку от карточки под ней: одной рамки мало -->
+                            <DropShadowEffect Color="Black" BlurRadius="12" ShadowDepth="2" Opacity="0.55"/>
+                        </Border.Effect>
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <!-- Стиль без BasedOn: он заменяет неявный стиль TextBlock
+                                     только внутри подсказки и добавляет перенос по словам. -->
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                    <Setter Property="FontFamily" Value="Segoe UI"/>
+                                    <Setter Property="FontSize" Value="11.5"/>
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                    <Setter Property="TextOptions.TextFormattingMode" Value="Ideal"/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
 </ResourceDictionary>
