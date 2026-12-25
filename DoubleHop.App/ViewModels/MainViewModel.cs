@@ -23,6 +23,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>Опрос узлов: пишет State и HealthTimeout, пока окно открыто.</summary>
     private readonly HostMonitor _monitor;
 
+    /// <summary>Опрос загрузки узлов: пишет Resources, когда он включён в настройках.</summary>
+    private readonly ResourceMonitor _resources;
+
     public MainViewModel(WorkspaceStore? store = null)
     {
         _store = store ?? new WorkspaceStore();
@@ -37,13 +40,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         // ProjectViewModel целиком, и захваченный список узлов устарел бы.
         _monitor = new HostMonitor(() => ProjectViewModel.Vps, Config);
         _monitor.Start();
+
+        // Загрузка узлов (процессор, память, диск) — отдельный цикл со своим интервалом:
+        // это SSH-команда, а не TCP-подключение, и включается она галочкой в настройках.
+        _resources = new ResourceMonitor(() => ProjectViewModel.Vps, Config);
+        _resources.Start();
     }
 
     /// <summary>Глобальные настройки (интервал и таймаут опроса живут здесь).</summary>
     public ConfigModel Config => ConfigModel.Instance;
 
-    /// <summary>Останавливает фоновый опрос узлов при закрытии окна.</summary>
-    public void Dispose() => _monitor.Dispose();
+    /// <summary>Останавливает фоновые опросы узлов при закрытии окна.</summary>
+    public void Dispose()
+    {
+        _monitor.Dispose();
+        _resources.Dispose();
+    }
 
     public ProjectViewModel ProjectViewModel { get; set => SetProperty(ref field, value); } = new();
 

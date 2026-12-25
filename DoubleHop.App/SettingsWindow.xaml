@@ -41,6 +41,18 @@
 
                 <TextBlock Style="{StaticResource PropertyHint}"
                            Text="{loc:Tr Settings.Polling.Hint}"/>
+
+                <!-- Загрузка узлов: процессор, память, диск. Отдельный раздел, потому что это
+                     другой опрос: SSH-команда со своим интервалом и своей галочкой. -->
+                <TextBlock Text="{loc:Tr Settings.Section.Resources}" Style="{StaticResource SectionTitle}"/>
+
+                <property:CheckPropertyControl Property="ResourceMonitoringEnabled"/>
+
+                <property:TextPropertyControl Property="ResourceIntervalSeconds"
+                                              ValidationRule="{StaticResource ResourceIntervalRule}"/>
+
+                <TextBlock Style="{StaticResource PropertyHint}"
+                           Text="{loc:Tr Settings.Resources.Hint}"/>
             </StackPanel>
         </DockPanel>
     </Border>

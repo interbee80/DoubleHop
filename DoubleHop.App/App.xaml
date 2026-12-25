@@ -32,6 +32,8 @@
             <converters:ExceptionConverter x:Key="ExceptionConverter"/>
             <converters:NullToCollapsedConverter x:Key="NullToCollapsedConverter"/>
             <converters:NullToVisibleConverter x:Key="NullToVisibleConverter"/>
+            <!-- Загрузка узла одной строкой: «CPU 12% · RAM 45% · HDD 61%» -->
+            <converters:ResourceTextConverter x:Key="ResourceTextConverter"/>
             <!-- Подсказка вида «Копировать: имя»: перевод плюс значение модели в одной строке -->
             <loc:LocalizedFormatConverter x:Key="LocalizedFormatConverter"/>
             
@@ -49,6 +51,10 @@
             <wpfValidation:NumberRangeValidationRule x:Key="PingDegradedRule"
                                                      Minimum="0" Maximum="10000"
                                                      MessageKey="Validation.PingDegraded"/>
+            <!-- Загрузка узлов опрашивается реже: это SSH-команда, а не подключение к порту -->
+            <wpfValidation:NumberRangeValidationRule x:Key="ResourceIntervalRule"
+                                                     Minimum="5" Maximum="3600"
+                                                     MessageKey="Validation.ResourceInterval"/>
             
             <ObjectDataProvider x:Key="ProtocolTypeValues"
                                 MethodName="GetValues"

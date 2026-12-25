@@ -11,6 +11,10 @@
     "Config.Ping.Interval.Title": "Частота проверки доступности узла (сек)",
     "Config.Ping.Timeout.Description": "Если узел не ответил за заданное время, считаем Offline",
     "Config.Ping.Timeout.Title": "Длительность проверки (сек)",
+    "Config.Resource.Enabled.Description": "Процессор, память и диск по SSH. По умолчанию выключено: каждый замер — это SSH-команда",
+    "Config.Resource.Enabled.Title": "Собирать загрузку узлов",
+    "Config.Resource.Interval.Description": "Как часто мерить процессор, память и диск. По умолчанию 20 секунд",
+    "Config.Resource.Interval.Title": "Интервал опроса загрузки (сек)",
     "Control.Action.CreatePeer": "Создать Peer",
     "Control.Action.GeneratePreshared": "Сгенерировать PresharedKey",
     "Control.Action.NewPrivateKey": "Сгенерировать новый приватный ключ",
@@ -356,7 +360,9 @@
     "Settings.Button.Cancel": "Отмена",
     "Settings.Button.Save": "Сохранить",
     "Settings.Polling.Hint": "Узел проверяется подключением к его SSH-порту: время до подключения — это отклик на карточке. Новые значения применяются сразу после сохранения.",
+    "Settings.Resources.Hint": "Загрузка снимается по SSH одной командой, поэтому интервал больше, чем у проверки доступности. Процессор появится со второго замера: он считается как разница между двумя",
     "Settings.Section.Polling": "ОПРОС УЗЛОВ",
+    "Settings.Section.Resources": "ЗАГРУЗКА УЗЛОВ",
     "Settings.Title": "Настройки",
     "Share.Button.Copy": "Копировать",
     "Share.Button.CopyData": "Копировать данные",
@@ -554,6 +560,7 @@
     "Validation.Number.Range": "Допустимо от {min} до {max}",
     "Validation.PingDegraded": "Порог — от 0 до 10000 мс",
     "Validation.PingInterval": "Интервал — от 1 до 3600 с",
-    "Validation.PingTimeout": "Таймаут — от 0,1 до 60 с"
+    "Validation.PingTimeout": "Таймаут — от 0,1 до 60 с",
+    "Validation.ResourceInterval": "Интервал — от 5 до 3600 с"
   }
 }

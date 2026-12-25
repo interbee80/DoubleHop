@@ -76,7 +76,27 @@
                            FontSize="10.5" Foreground="{StaticResource TextDimBrush}"
                            Text="{Binding HealthTimeout, Mode=OneWay,
                                Converter={StaticResource LatencyTextConverter}}"/>
-                <TextBox Style="{StaticResource InLine}" Text="{Binding Title}" />
+                <!-- Загрузка узла от опроса: «CPU 12% · RAM 45% · HDD 61%». Строки нет, пока
+                     замер не сделан или мониторинг выключен в настройках — иначе под именем
+                     висела бы пустая полоса. -->
+                <StackPanel>
+                    <TextBox Style="{StaticResource InLine}" Text="{Binding Title}" />
+                    <TextBlock Text="{Binding Resources, Mode=OneWay,
+                                   Converter={StaticResource ResourceTextConverter}}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="FontSize" Value="10"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
+                                <Setter Property="Margin" Value="0,1,0,0"/>
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
             </DockPanel>
             
             <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"

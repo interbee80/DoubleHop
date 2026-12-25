@@ -41,7 +41,7 @@
     <SolidColorBrush x:Key="EdgeBrush" Color="{StaticResource ColorEdge}"/>
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource ColorText}"/>
     <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource ColorMuted}"/>
-    <SolidColorBrush x:Key="TextDimBrush" Color="{StaticResource ColorDim}"/>
+    <SolidColorBrush x:Key="TextDimBrush" Color="{StaticResource ColorWarning}"/>
 
     <!-- кисти семантики -->
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource ColorAccent}"/>
