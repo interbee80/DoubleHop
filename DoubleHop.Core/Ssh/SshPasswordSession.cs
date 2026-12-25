@@ -6,6 +6,7 @@ using System.Threading;
 using DoubleHop.Core.Deployment.Format;
 using Renci.SshNet;
 using Renci.SshNet.Common;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Ssh;
 
@@ -108,7 +109,7 @@ public sealed class SshPasswordSession : IRemoteSession
         ArgumentNullException.ThrowIfNull(endpoint);
 
         if (string.IsNullOrWhiteSpace(endpoint.Host))
-            throw new SshSessionException("у узла не задан адрес SSH — подключаться некуда");
+            throw new SshSessionException(Localizer.T("Error.Ssh.NoAddress"));
 
         var methods = new AuthenticationMethod[]
         {
@@ -171,12 +172,7 @@ public sealed class SshPasswordSession : IRemoteSession
 
         return SshPrivileges.TryDecide(Endpoint.User, uid, sudoWithoutPassword, sudoWithPassword)
                ?? throw new SshSessionException(
-                   $"на {Endpoint} пользователь «{Endpoint.User}» не root, а sudo пароль не принял: " +
-                   "разворачивание пишет в /opt, ставит docker и управляет службами, поэтому без root " +
-                   "или sudo оно ничего не сможет. Варианты: подключиться по SSH как root, разрешить sudo " +
-                   $"без пароля (echo '{Endpoint.User} ALL=(ALL) NOPASSWD:ALL' | " +
-                   "sudo tee /etc/sudoers.d/doublehop && sudo chmod 440 /etc/sudoers.d/doublehop) " +
-                   "или указать в настройках узла пароль, который sudo принимает");
+                   Localizer.F("Error.Ssh.SudoRefused", ("endpoint", Endpoint), ("user", Endpoint.User)));
     }
 
     /// <summary>Первая строка — uid, вторая — доступен ли sudo без пароля.</summary>
@@ -275,11 +271,11 @@ public sealed class SshPasswordSession : IRemoteSession
             catch (SshOperationTimeoutException exception)
             {
                 throw new SshSessionException(
-                    $"команда на {Endpoint} не завершилась за {limit.TotalSeconds:F0} с: {command}", exception);
+                    Localizer.F("Error.Ssh.CommandTimeout", ("endpoint", Endpoint), ("seconds", limit.TotalSeconds.ToString("F0")), ("command", command)), exception);
             }
             catch (SshException exception)
             {
-                throw new SshSessionException($"команда на {Endpoint} не выполнена: {command}", exception);
+                throw new SshSessionException(Localizer.F("Error.Ssh.CommandFailed", ("endpoint", Endpoint), ("command", command)), exception);
             }
         }
     }
@@ -311,8 +307,7 @@ public sealed class SshPasswordSession : IRemoteSession
             if (!elevated.Success)
             {
                 throw new SshSessionException(
-                    $"не удалось прочитать {target} на {Endpoint} (код {elevated.ExitCode}): " +
-                    (string.IsNullOrWhiteSpace(elevated.TrimmedError) ? elevated.TrimmedOutput : elevated.TrimmedError));
+                    Localizer.F("Error.Ssh.ReadFailedDetails", ("target", target), ("endpoint", Endpoint), ("code", elevated.ExitCode), ("details", string.IsNullOrWhiteSpace(elevated.TrimmedError) ? elevated.TrimmedOutput : elevated.TrimmedError)));
             }
 
             return elevated.Output;
@@ -326,7 +321,7 @@ public sealed class SshPasswordSession : IRemoteSession
             }
             catch (SshException exception)
             {
-                throw new SshSessionException($"не удалось прочитать {target} на {Endpoint}", exception);
+                throw new SshSessionException(Localizer.F("Error.Ssh.ReadFailed", ("target", target), ("endpoint", Endpoint)), exception);
             }
         }
     }
@@ -353,7 +348,7 @@ public sealed class SshPasswordSession : IRemoteSession
             }
             catch (SshException exception)
             {
-                throw new SshSessionException($"не удалось проверить {target} на {Endpoint}", exception);
+                throw new SshSessionException(Localizer.F("Error.Ssh.CheckFailed", ("target", target), ("endpoint", Endpoint)), exception);
             }
         }
     }
@@ -375,8 +370,7 @@ public sealed class SshPasswordSession : IRemoteSession
             if (!elevated.Success)
             {
                 throw new SshSessionException(
-                    $"не удалось создать каталог {target} на {Endpoint} (код {elevated.ExitCode}): " +
-                    (string.IsNullOrWhiteSpace(elevated.TrimmedError) ? elevated.TrimmedOutput : elevated.TrimmedError));
+                    Localizer.F("Error.Ssh.MkdirFailedDetails", ("target", target), ("endpoint", Endpoint), ("code", elevated.ExitCode), ("details", string.IsNullOrWhiteSpace(elevated.TrimmedError) ? elevated.TrimmedOutput : elevated.TrimmedError)));
             }
 
             return;
@@ -390,7 +384,7 @@ public sealed class SshPasswordSession : IRemoteSession
             }
             catch (SshException exception)
             {
-                throw new SshSessionException($"не удалось создать каталог {path} на {Endpoint}", exception);
+                throw new SshSessionException(Localizer.F("Error.Ssh.MkdirFailed", ("path", path), ("endpoint", Endpoint)), exception);
             }
         }
     }
@@ -437,7 +431,7 @@ public sealed class SshPasswordSession : IRemoteSession
             }
             catch (SshException exception)
             {
-                throw new SshSessionException($"не удалось записать {target} на {Endpoint}", exception);
+                throw new SshSessionException(Localizer.F("Error.Ssh.WriteFailed", ("target", target), ("endpoint", Endpoint)), exception);
             }
         }
     }
@@ -463,7 +457,7 @@ public sealed class SshPasswordSession : IRemoteSession
             }
             catch (SshException exception)
             {
-                throw new SshSessionException($"не удалось записать временный файл {temporary} на {Endpoint}", exception);
+                throw new SshSessionException(Localizer.F("Error.Ssh.TempWriteFailed", ("temporary", temporary), ("endpoint", Endpoint)), exception);
             }
         }
 
@@ -475,8 +469,7 @@ public sealed class SshPasswordSession : IRemoteSession
         if (!result.Success)
         {
             throw new SshSessionException(
-                $"не удалось записать {target} на {Endpoint} (код {result.ExitCode}): " +
-                (string.IsNullOrWhiteSpace(result.TrimmedError) ? result.TrimmedOutput : result.TrimmedError));
+                Localizer.F("Error.Ssh.WriteFailedDetails", ("target", target), ("endpoint", Endpoint), ("code", result.ExitCode), ("details", string.IsNullOrWhiteSpace(result.TrimmedError) ? result.TrimmedOutput : result.TrimmedError)));
         }
     }
 
@@ -554,7 +547,7 @@ public sealed class SshPasswordSession : IRemoteSession
         // и в сообщении нам нужно объяснить именно причину ключа.
         _hostKeyRefusal = accepted
             ? null
-            : $"сервер отдал ключ {fingerprint}, ожидался {_hostKeyPolicy.PinnedFingerprint}";
+            : Localizer.F("Error.Ssh.HostKeyMismatch", ("received", fingerprint), ("expected", _hostKeyPolicy.PinnedFingerprint));
 
         e.CanTrust = accepted;
     }
@@ -563,14 +556,13 @@ public sealed class SshPasswordSession : IRemoteSession
     private string DescribeConnectFailure(Exception exception)
     {
         if (_hostKeyRefusal is { } refusal)
-            return $"не удалось подключиться к {Endpoint}: ключ хоста не принят ({refusal}). " +
-                   "Закрепите этот отпечаток в настройках узла или разрешите неизвестный ключ.";
+            return Localizer.F("Error.Ssh.HostKeyRefused", ("endpoint", Endpoint), ("refusal", refusal));
 
         return exception switch
         {
             SshAuthenticationException =>
-                $"не удалось войти на {Endpoint}: неверный пароль или вход по паролю запрещён",
-            _ => $"не удалось подключиться к {Endpoint}: {exception.Message}",
+                Localizer.F("Error.Ssh.AuthFailed", ("endpoint", Endpoint)),
+            _ => Localizer.F("Error.Ssh.ConnectFailed", ("endpoint", Endpoint), ("message", exception.Message)),
         };
     }
 
