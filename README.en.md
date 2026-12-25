@@ -261,4 +261,14 @@ Telegram key source race, plus guard scanners:
 
 ## License
 
-Not specified.
+Dual, pick either: **MIT** or **Apache-2.0**.
+
+- [`LICENSE-MIT`](LICENSE-MIT) — the short permissive license.
+- [`LICENSE-APACHE`](LICENSE-APACHE) — the same plus an explicit patent grant.
+
+You may use this project under the terms of either of them. Choosing just one requires no
+change to the code — simply reference the file you picked.
+
+Third-party libraries (QRCoder, SSH.NET, ZXing.Net, xUnit) are distributed under their own
+licenses — see their NuGet packages.
+

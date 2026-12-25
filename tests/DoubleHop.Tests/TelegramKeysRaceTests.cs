@@ -51,8 +51,10 @@ public class TelegramKeysRaceTests
     {
         var node = new FakeKeysSessions { Download = DownloadBehaviour.Hang };
 
-        // Рабочая машина отвечает сразу: узел, который «висит» на скачивании, не нужен.
-        var step = Step(node, localDelay: TimeSpan.Zero);
+        // Рабочая машина отвечает сразу, но не раньше, чем узел начнёт качать: иначе
+        // попытка узла отменялась бы до команды скачивания, и проверка «убито» зависела бы
+        // от планировщика потоков (на медленном раннере это и падало).
+        var step = Step(node, localDelay: TimeSpan.Zero, waitBeforeLocalAnswer: node.DownloadStarted);
 
         var started = DateTime.UtcNow;
 
@@ -150,7 +152,8 @@ public class TelegramKeysRaceTests
         TimeSpan? localDelay,
         bool localFails = false,
         TaskCompletionSource? localCancelled = null,
-        IReadOnlyList<TelegramKeysSource>? sources = null)
+        IReadOnlyList<TelegramKeysSource>? sources = null,
+        Task? waitBeforeLocalAnswer = null)
     {
         var step = new TelegramKeysStep(
             sources ?? [TelegramKeysSource.Local(), TelegramKeysSource.FromNode(sessions.Node)],
@@ -179,6 +182,11 @@ public class TelegramKeysRaceTests
             {
                 await Task.Delay(localDelay.Value, cancellationToken);
             }
+
+            // Ждём, пока вторая попытка действительно начнёт скачивание. Так тест проверяет
+            // поведение («проигравшее скачивание снимается»), а не порядок потоков.
+            if (waitBeforeLocalAnswer is not null)
+                await waitBeforeLocalAnswer.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
 
             return url == Consts.Endpoints.TelegramProxySecret ? Secret : Config;
         };
@@ -209,6 +217,7 @@ public class TelegramKeysRaceTests
     {
         private readonly object _sharedGate = new();
         private readonly TaskCompletionSource _killed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _downloadStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public FakeKeysSessions() => Node = new VpsViewModels { Title = "B", PublicAddress = "198.51.100.20" };
 
@@ -238,6 +247,16 @@ public class TelegramKeysRaceTests
         /// <summary>Скачивание было остановлено через отдельное соединение.</summary>
         public bool Killed => _killed.Task.IsCompleted;
 
+        /// <summary>
+        /// Скачивание на узле действительно началось.
+        /// </summary>
+        /// <remarks>
+        /// Нужен тестам как точка синхронизации: второй источник может ответить мгновенно
+        /// и отменить эту попытку раньше, чем она дойдёт до команды скачивания. Тогда проверка
+        /// «проигравшее скачивание убито» зависела бы от планировщика потоков, а не от логики.
+        /// </remarks>
+        public Task DownloadStarted => _downloadStarted.Task;
+
         public IRemoteSession Session(VpsViewModels node) => new KeysSession(this, _sharedGate);
 
         public IRemoteSession Connect(VpsViewModels node) => new KeysSession(this, new object());
@@ -248,6 +267,9 @@ public class TelegramKeysRaceTests
 
         /// <summary>Отмечает, что скачивание убито, и отпускает висящую команду.</summary>
         private void Kill() => _killed.TrySetResult();
+
+        /// <summary>Отмечает, что команда скачивания дошла до узла.</summary>
+        private void MarkDownloadStarted() => _downloadStarted.TrySetResult();
 
         /// <summary>Отмечает, что скачивание прошло успешно: файлы появились на узле.</summary>
         private void MarkDownloaded() => Downloaded = true;
@@ -315,6 +337,7 @@ public class TelegramKeysRaceTests
             private SshCommandResult Download(string command)
             {
                 _owner.DownloadCommand = command;
+                _owner.MarkDownloadStarted();
 
                 switch (_owner.Download)
                 {
