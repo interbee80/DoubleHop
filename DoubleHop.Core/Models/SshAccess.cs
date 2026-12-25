@@ -3,15 +3,16 @@ using System.Text.Json.Serialization;
 using DoubleHop.Core.Enums;
 using DoubleHop.Core.Mvvm;
 using DoubleHop.Core.Security;
+using DoubleHop.Core.Serialization;
 
 namespace DoubleHop.Core.Models;
 
 /// <summary>Параметры SSH-доступа к узлу.</summary>
 /// <remarks>
-/// Пароли пока хранятся обычными строками: инфраструктура закрытия секретов
-/// (<see cref="DoubleHop.Core.Security.SecretBox"/>, <see cref="ProtectedString"/>) готова,
-/// но к этим полям ещё не подключена — подключение меняет формат файла проекта и требует
-/// переноса уже сохранённых проектов.
+/// Пароли в файле проекта закрыты провайдером платформы: <see cref="SecretStringConverter"/>
+/// записывает пейлоад <c>dpapi:</c> на Windows и <c>keystore:</c>/<c>keychain:</c> на мобильных,
+/// а в памяти значение остаётся обычной строкой, поэтому формы и SSH-сессия работают как раньше.
+/// Файлы старого формата с открытым паролем по-прежнему читаются.
 /// </remarks>
 [Description(Descriptions.Types.Ssh)]
 public sealed class SshAccess: ObservableObject
@@ -40,12 +41,11 @@ public sealed class SshAccess: ObservableObject
 
     /// <summary>Пароль (или парольная фраза приватного ключа).</summary>
     /// <remarks>
-    /// Сейчас — открытая строка в файле проекта (см. примечание к классу). Когда поле
-    /// переедет на <see cref="DoubleHop.Core.Security.ProtectedString"/>, здесь будет
-    /// пейлоад вида <c>dpapi:</c> на Windows и <c>keystore:</c>/<c>keychain:</c> на мобильных.
+    /// В памяти — открытая строка; в файле проекта — закрытый пейлоад (см. примечание к классу).
     /// </remarks>
     [DisplayName("Model.Ssh.Password.Title")]
     [Description(Descriptions.Ssh.Password)]
+    [JsonConverter(typeof(SecretStringConverter))]
     public string Password { get; set => SetProperty(ref field, value); } = "";
 
     /// <summary>
@@ -54,6 +54,7 @@ public sealed class SshAccess: ObservableObject
     /// </summary>
     [DisplayName("Model.Ssh.RootPassword.Title")]
     [Description(Descriptions.Ssh.RootPassword)]
+    [JsonConverter(typeof(SecretStringConverter))]
     public string RootPassword { get; set => SetProperty(ref field, value); } = "";
 
     /// <summary>Пиннинг host key: SHA256:... полученный при первом подключении.</summary>
