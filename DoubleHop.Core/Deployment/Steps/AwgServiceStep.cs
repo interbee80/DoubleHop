@@ -89,7 +89,7 @@ public sealed class AwgServiceStep : AbstractPipeStep
         EnsureCompose(probe);
 
         await docker.RunAsync($"mkdir -p {RemotePath.Quote(config.Directory)}", _options.CommandTimeout,
-            "не удалось создать каталог сервиса", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.Error.DirFailed"), cancellationToken).ConfigureAwait(false);
 
         var configUpdated = await docker
             .WriteIfChangedAsync(config.Path, Encoding.UTF8.GetBytes(config.Content), cancellationToken)
@@ -111,21 +111,19 @@ public sealed class AwgServiceStep : AbstractPipeStep
                 var logs = await docker.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
 
                 throw new DeploymentException(
-                    $"контейнер {container} на узле «{_node.Title}» завершился сразу после запуска" +
-                    (logs.Length > 0 ? $": {logs}" : ". Вывода в журнале нет") +
-                    $". Смотрите {specPath} и конфиг {config.Path}");
+                    Localizer.F("Steps.AwgService.ContainerExited", ("container", container), ("node", _node.Title), ("logs", logs.Length > 0 ? ": " + logs : ". " + Localizer.T("Steps.Error.NoLogs"))) + Localizer.F("Steps.AwgService.ContainerExitedHint", ("spec", specPath), ("config", config.Path)));
             }
         }
 
-        var applied = $"{_service.Peers.Count} пиров, порт {_service.PublicPort}/udp, MTU {_service.AmneziaConfig.Mtu}";
+        var applied = Localizer.Plural("Steps.AwgService.Peers", _service.Peers.Count, ("port", _service.PublicPort), ("mtu", _service.AmneziaConfig.Mtu));
 
         if (configUpdated)
-            applied += ", конфиг обновлён";
+            applied += Localizer.T("Steps.Common.ConfigUpdated");
 
         if (recreated)
-            applied += ", контейнер пересоздан";
+            applied += Localizer.T("Steps.Common.ContainerRecreated");
 
-        Result = $"{config.Interface} поднят на «{_node.Title}», подсеть {config.Subnet} ({applied})";
+        Result = Localizer.F("Steps.AwgService.Result", ("interface", config.Interface), ("node", _node.Title), ("subnet", config.Subnet), ("applied", applied));
     }
 
     /// <summary>Всё уже так, как надо: контейнер жив, описание и конфиг совпадают.</summary>
@@ -138,8 +136,7 @@ public sealed class AwgServiceStep : AbstractPipeStep
         if (probe.Value("COMPOSE") is null)
         {
             throw new DeploymentException(
-                $"на узле «{_node.Title}» нет docker compose, а сервис поднимается им. " +
-                "Поставьте docker-compose-plugin (или прогоните шаг Docker — он его доставит)");
+                Localizer.F("Steps.AwgService.ComposeMissing", ("node", _node.Title)));
         }
     }
 

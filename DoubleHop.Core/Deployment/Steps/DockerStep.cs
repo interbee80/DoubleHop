@@ -102,7 +102,7 @@ public sealed class DockerStep : AbstractPipeStep
         {
             if (!_options.AllowInstall)
                 throw new DeploymentException(
-                    $"на «{_node.Title}» не установлен docker, а установка запрещена настройкой шага");
+                    Localizer.F("Steps.Docker.IsMissing", ("node", _node.Title)));
 
             await InstallAsync(session, cancellationToken).ConfigureAwait(false);
 
@@ -110,8 +110,7 @@ public sealed class DockerStep : AbstractPipeStep
 
             if (probe.Binary is null)
                 throw new DeploymentException(
-                    $"docker не установился на «{_node.Title}»: после запуска скрипта установки " +
-                    "команды docker нет. Проверьте, что узел видит интернет и вход выполнен под root");
+                    Localizer.F("Steps.Docker.NotInstalled", ("node", _node.Title)));
 
             WasInstalled = true;
         }
@@ -120,7 +119,7 @@ public sealed class DockerStep : AbstractPipeStep
         if (probe.ServerVersion is null)
         {
             await RunAsync(session, EnableCommand, _sessions.Options.CommandTimeout,
-                "не удалось запустить docker", cancellationToken).ConfigureAwait(false);
+                Localizer.T("Steps.Docker.StartFailed"), cancellationToken).ConfigureAwait(false);
 
             probe = await ProbeAsync(session, cancellationToken).ConfigureAwait(false);
         }
@@ -128,8 +127,7 @@ public sealed class DockerStep : AbstractPipeStep
         if (probe.ServerVersion is null)
         {
             throw new DeploymentException(
-                $"docker установлен ({probe.Binary}), но демон не отвечает: docker version не вернул сервер. " +
-                $"systemctl is-active: {probe.Active ?? "нет ответа"}, is-enabled: {probe.Enabled ?? "нет ответа"}");
+                Localizer.F("Steps.Docker.DaemonDown", ("binary", probe.Binary), ("active", probe.Active ?? Localizer.T("Steps.Error.NoAnswer")), ("enabled", probe.Enabled ?? Localizer.T("Steps.Error.NoAnswer"))));
         }
 
         DockerVersion = probe.ServerVersion;
@@ -140,9 +138,9 @@ public sealed class DockerStep : AbstractPipeStep
         if (ComposeVersion is null)
             await InstallComposeAsync(session, cancellationToken).ConfigureAwait(false);
 
-        var compose = ComposeVersion is null ? "compose-плагина нет" : $"compose {ComposeVersion}";
+        var compose = ComposeVersion is null ? Localizer.T("Steps.Docker.NoComposePlugin") : Localizer.F("Steps.Docker.Compose", ("version", ComposeVersion));
         Result = WasInstalled
-            ? $"docker {DockerVersion} (установлен), {compose}"
+            ? Localizer.F("Steps.Docker.Installed", ("version", DockerVersion), ("compose", compose))
             : $"docker {DockerVersion}, {compose}";
     }
 
@@ -170,7 +168,7 @@ public sealed class DockerStep : AbstractPipeStep
     private async Task InstallAsync(IRemoteSession session, CancellationToken cancellationToken)
     {
         await RunAsync(session, EnsureDownloaderCommand, _options.InstallTimeout,
-            "на узле нет ни curl, ни wget, и поставить их не удалось", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.Docker.NoDownloader"), cancellationToken).ConfigureAwait(false);
 
         var download = $"""
             if command -v curl >/dev/null 2>&1; then
@@ -181,16 +179,16 @@ public sealed class DockerStep : AbstractPipeStep
             """;
 
         await RunAsync(session, download, _options.InstallTimeout,
-            "не удалось скачать скрипт установки docker", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.Docker.ScriptDownloadFailed"), cancellationToken).ConfigureAwait(false);
 
         // exit $? сохраняет код скрипта, а rm — чтобы не оставлять мусор в /tmp.
         var install = "sh /tmp/get-docker.sh; code=$?; rm -f /tmp/get-docker.sh; exit $code";
 
         await RunAsync(session, install, _options.InstallTimeout,
-            "скрипт установки docker завершился ошибкой", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.Docker.ScriptFailed"), cancellationToken).ConfigureAwait(false);
 
         await RunAsync(session, EnableCommand, _sessions.Options.CommandTimeout,
-            "docker установлен, но службу запустить не удалось", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.Docker.ServiceStartFailed"), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -245,7 +243,7 @@ public sealed class DockerStep : AbstractPipeStep
             return;
 
         throw new DeploymentException(RemoteProblem.Describe(failure, _node.Title, result) +
-                                       ". Установка docker требует root");
+                                       Localizer.T("Steps.Docker.RootRequired"));
     }
 
     /// <summary>Разбор вывода пробы: «KEY=value» по строке.</summary>

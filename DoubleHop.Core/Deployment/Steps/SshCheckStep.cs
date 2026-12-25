@@ -65,7 +65,7 @@ public sealed class SshCheckStep : AbstractPipeStep
         if (!probe.Success)
         {
             throw new DeploymentException(
-                RemoteProblem.Describe("SSH: команда проверки не выполнена", _node.Title, probe));
+                RemoteProblem.Describe(Localizer.T("Steps.SshCheck.CommandFailed"), _node.Title, probe));
         }
 
         var details = string.Join(' ',

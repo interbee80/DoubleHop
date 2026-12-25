@@ -71,15 +71,14 @@ public sealed class DirectRoutingStep : AbstractPipeStep
     {
         if (_clientSubnets.Count == 0)
         {
-            Result = "клиентских подсетей нет — маршрутизировать нечего";
+            Result = Localizer.T("Steps.DirectRouting.NoSubnets");
             return;
         }
 
         if (_interface.Length == 0)
         {
             throw new DeploymentException(
-                $"у сервиса на узле «{_node.Title}» не задан интерфейс: " +
-                "правила форварда и NAT привязывать не к чему");
+                Localizer.F("Steps.DirectRouting.InterfaceMissing", ("node", _node.Title)));
         }
 
         var session = await Task
@@ -93,10 +92,10 @@ public sealed class DirectRoutingStep : AbstractPipeStep
         if (!result.Success)
         {
             throw new DeploymentException(RemoteProblem.Describe(
-                "не удалось включить NAT для клиентских подсетей", _node.Title, result));
+                Localizer.T("Steps.DirectRouting.NatFailed"), _node.Title, result));
         }
 
-        Result = $"{string.Join(", ", _clientSubnets)} → MASQUERADE в WAN ({_interface})";
+        Result = Localizer.F("Steps.DirectRouting.Result", ("subnets", string.Join(", ", _clientSubnets)), ("interface", _interface));
     }
 
     /// <summary>

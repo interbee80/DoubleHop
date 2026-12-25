@@ -67,40 +67,39 @@ public sealed class FirewallPortsStep : AbstractPipeStep
         cancellationToken.ThrowIfCancellationRequested();
 
         if (_tunnel.VpsB is null)
-            throw new DeploymentException("у туннеля не задана сторона B: некому открывать порт");
+            throw new DeploymentException(Localizer.T("Steps.FirewallPorts.TunnelSideBMissing"));
 
         var addressOfA = _tunnel.VpsA?.PublicAddress?.Trim();
 
         if (string.IsNullOrWhiteSpace(addressOfA))
         {
             throw new DeploymentException(
-                "у узла A не задан публичный адрес: на стороне B нечего разрешать. " +
-                "Укажите адрес A — правило открывается только для него");
+                Localizer.T("Steps.FirewallPorts.PublicAddressMissing"));
         }
 
         var port = _tunnel.ListenPort;
 
         if (port == 0)
-            throw new DeploymentException("порт туннеля не задан: открывать нечего");
+            throw new DeploymentException(Localizer.T("Steps.FirewallPorts.TunnelPortMissing"));
 
         var sessionB = await Task.Run(() => _sessions.Session(_tunnel.VpsB!), cancellationToken)
             .ConfigureAwait(false);
 
         await RunAsync(sessionB, OpenCommand(addressOfA, port), _options.CommandTimeout,
-            $"не удалось открыть порт {port}/udp для {addressOfA}", cancellationToken).ConfigureAwait(false);
+            Localizer.F("Steps.FirewallPorts.OpenPortFailed", ("port", port), ("address", addressOfA)), cancellationToken).ConfigureAwait(false);
 
         await RunAsync(sessionB, VerifyCommand(addressOfA, port), _options.CommandTimeout,
-            $"правило для {port}/udp с адреса {addressOfA} не появилось в ufw", cancellationToken)
+            Localizer.F("Steps.FirewallPorts.RuleNotAppeared", ("port", port), ("address", addressOfA)), cancellationToken)
             .ConfigureAwait(false);
 
         // Порты сервисов открываются на A: клиенты приходят именно туда, поэтому правило
         // без ограничения по адресу — иначе с телефона из чужой сети не подключиться.
-        var opened = new List<string> { $"B: UDP {port} с {addressOfA}" };
+        var opened = new List<string> { Localizer.F("Steps.FirewallPorts.OpenedB", ("port", port), ("address", addressOfA)) };
 
         if (_services.Count > 0)
         {
             if (_tunnel.VpsA is null)
-                throw new DeploymentException("у туннеля не задана сторона A: сервисам некуда открывать порты");
+                throw new DeploymentException(Localizer.T("Steps.FirewallPorts.TunnelSideAMissing"));
 
             var sessionA = await Task.Run(() => _sessions.Session(_tunnel.VpsA!), cancellationToken)
                 .ConfigureAwait(false);
@@ -110,14 +109,14 @@ public sealed class FirewallPortsStep : AbstractPipeStep
                 var transport = UfwRules.TransportOf(service.Protocol);
 
                 await RunAsync(sessionA, AllowServiceCommand(service.PublicPort, transport), _options.CommandTimeout,
-                    $"не удалось открыть порт {service.PublicPort}/{transport} сервиса «{service.Title}»",
+                    Localizer.F("Steps.FirewallPorts.ServicePortFailed", ("port", service.PublicPort), ("transport", transport), ("service", service.Title)),
                     cancellationToken).ConfigureAwait(false);
 
                 opened.Add($"A: {transport.ToUpperInvariant()} {service.PublicPort} («{service.Title}»)");
             }
         }
 
-        Result = "открыто — " + string.Join("; ", opened);
+        Result = Localizer.T("Steps.FirewallPorts.OpenedPrefix") + string.Join("; ", opened);
     }
 
     #region Команды

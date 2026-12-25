@@ -70,7 +70,7 @@ public sealed class DiskSpaceStep : AbstractPipeStep
 
         if (!probe.Success)
             throw new DeploymentException(
-                RemoteProblem.Describe("не удалось узнать свободное место", _node.Title, probe));
+                RemoteProblem.Describe(Localizer.T("Steps.DiskSpace.ProbeFailed"), _node.Title, probe));
 
         var values = Parse(probe.TrimmedOutput);
 
@@ -78,7 +78,7 @@ public sealed class DiskSpaceStep : AbstractPipeStep
             !TryReadKilobytes(values, "TOTAL", out var total))
         {
             throw new DeploymentException(
-                $"на «{_node.Title}» не удалось разобрать ответ df: {probe.TrimmedOutput}");
+                Localizer.F("Steps.DiskSpace.ParseFailed", ("node", _node.Title), ("output", probe.TrimmedOutput)));
         }
 
         AvailableKilobytes = available;
@@ -87,22 +87,30 @@ public sealed class DiskSpaceStep : AbstractPipeStep
 
         var required = _options.RequiredFreeMegabytes * 1024L;
 
-        Result = $"свободно {Human(AvailableKilobytes)} из {Human(TotalKilobytes)} на {Mount} " +
-                 $"(нужно ≥ {Human(required)})";
+        Result = Localizer.F("Steps.DiskSpace.Result",
+            ("available", Human(AvailableKilobytes)),
+            ("total", Human(TotalKilobytes)),
+            ("mount", Mount),
+            ("required", Human(required)));
 
         if (AvailableKilobytes < required)
         {
             throw new DeploymentException(
-                $"на «{_node.Title}» мало свободного места: свободно " +
-                $"{Human(AvailableKilobytes)} из {Human(TotalKilobytes)} на {Mount}, " +
-                $"а нужно минимум {Human(required)}. " + FreeSpaceAdvice);
+                Localizer.F("Steps.DiskSpace.LowSpace",
+                    ("node", _node.Title),
+                    ("available", Human(AvailableKilobytes)),
+                    ("total", Human(TotalKilobytes)),
+                    ("mount", Mount),
+                    ("required", Human(required))) + FreeSpaceAdvice);
         }
     }
 
     /// <summary>Что делать с полным диском: команды, которые освобождают место на узле.</summary>
-    private const string FreeSpaceAdvice =
-        "Освободите место (df -h, du -sh /var/lib/docker, docker system prune -af, " +
-        "apt-get clean, journalctl --vacuum-size=100M) или уменьшите порог в настройках шага";
+    /// <remarks>
+    /// Свойство, а не константа: текст берётся из файла языка в момент отказа, иначе после
+    /// смены языка подсказка осталась бы на прежнем.
+    /// </remarks>
+    private static string FreeSpaceAdvice => Localizer.T("Steps.DiskSpace.Advice");
 
     /// <summary>
     /// Свободное и общее место по ближайшему существующему каталогу.
@@ -130,7 +138,14 @@ public sealed class DiskSpaceStep : AbstractPipeStep
     /// <summary>Килобайты в человеческий вид: на карточке «12,3 ГБ» читается, «12901376» — нет.</summary>
     private static string Human(long kilobytes)
     {
-        string[] units = ["КБ", "МБ", "ГБ", "ТБ"];
+        // Единицы измерения — тоже текст интерфейса: «12,3 ГБ» и «12.3 GB».
+        string[] units =
+        [
+            Localizer.T("Steps.DiskSpace.Unit.KB"),
+            Localizer.T("Steps.DiskSpace.Unit.MB"),
+            Localizer.T("Steps.DiskSpace.Unit.GB"),
+            Localizer.T("Steps.DiskSpace.Unit.TB"),
+        ];
         var value = (double)kilobytes;
         var unit = 0;
 

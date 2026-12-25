@@ -68,16 +68,17 @@ public sealed class ContainerResetStep : AbstractPipeStep
         if (!result.Success)
         {
             throw new DeploymentException(
-                RemoteProblem.Describe("не удалось убрать контейнеры прошлых прогонов", _node.Title, result));
+                RemoteProblem.Describe(Localizer.T("Steps.ContainerReset.RemoveFailed"), _node.Title, result));
         }
 
         Removed = result.TrimmedOutput
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         Result = (Removed.Count == 0
-                     ? "наших контейнеров не было"
-                     : $"убрано контейнеров: {Removed.Count} ({string.Join(", ", Removed)})") +
-                 ", осиротевшие TUN и сокеты AmneziaWG почищены";
+                     ? Localizer.T("Steps.ContainerReset.NothingToRemove")
+                     : Localizer.F("Steps.ContainerReset.Removed",
+                         ("count", Removed.Count), ("names", string.Join(", ", Removed)))) +
+                 Localizer.T("Steps.ContainerReset.Cleaned");
     }
 
     /// <summary>

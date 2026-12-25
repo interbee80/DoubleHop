@@ -67,32 +67,32 @@ public sealed class FirewallStep : AbstractPipeStep
         if (state.Ufw is null)
         {
             if (!_options.InstallIfMissing)
-                throw new DeploymentException($"на «{_node.Title}» нет ufw, а установка запрещена настройкой шага");
+                throw new DeploymentException(Localizer.F("Steps.Firewall.UfwMissing", ("node", _node.Title)));
 
             await RunAsync(session, InstallCommand, _options.InstallTimeout,
-                "не удалось установить ufw", cancellationToken).ConfigureAwait(false);
+                Localizer.T("Steps.Firewall.InstallFailed"), cancellationToken).ConfigureAwait(false);
 
             Installed = true;
             state = await ProbeAsync(session, cancellationToken).ConfigureAwait(false);
 
             if (state.Ufw is null)
-                throw new DeploymentException($"на «{_node.Title}» ufw не появился после установки");
+                throw new DeploymentException(Localizer.F("Steps.Firewall.UfwNotAppeared", ("node", _node.Title)));
         }
 
         // SSH — всегда и до включения: иначе следующий прогон не сможет зайти на узел.
         await RunAsync(session, AllowSshCommand, _options.CommandTimeout,
-            $"не удалось разрешить SSH-порт {_options.SshPort}/tcp", cancellationToken).ConfigureAwait(false);
+            Localizer.F("Steps.Firewall.AllowSshFailed", ("port", _options.SshPort)), cancellationToken).ConfigureAwait(false);
 
         if (_options.Enable && !state.IsActive)
         {
             await RunAsync(session, EnableCommand, _options.CommandTimeout,
-                "не удалось включить ufw", cancellationToken).ConfigureAwait(false);
+                Localizer.T("Steps.Firewall.EnableFailed"), cancellationToken).ConfigureAwait(false);
 
             Enabled = true;
             state = await ProbeAsync(session, cancellationToken).ConfigureAwait(false);
         }
 
-        Result = $"{state.Describe()}, SSH {_options.SshPort}/tcp разрешён";
+        Result = Localizer.F("Steps.Firewall.Result", ("state", state.Describe()), ("port", _options.SshPort));
     }
 
     #region Команды

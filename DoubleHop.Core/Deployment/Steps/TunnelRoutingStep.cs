@@ -70,12 +70,12 @@ public sealed class TunnelRoutingStep : AbstractPipeStep
     {
         if (_clientSubnets.Count == 0)
         {
-            Result = "клиентских подсетей нет — маршрутизировать нечего";
+            Result = Localizer.T("Steps.TunnelRouting.NoSubnets");
             return;
         }
 
         if (_tunnel.VpsA is null || _tunnel.VpsB is null)
-            throw new DeploymentException("у туннеля не заданы стороны: маршрутизировать некуда");
+            throw new DeploymentException(Localizer.T("Steps.TunnelRouting.SidesMissing"));
 
         var tunnelInterface = _tunnel.AmneziaConfig.Interface.Trim();
 
@@ -86,14 +86,14 @@ public sealed class TunnelRoutingStep : AbstractPipeStep
             .ConfigureAwait(false);
 
         await RunAsync(sessionA, ClientSideCommand(_clientSubnets, tunnelInterface, _options), _tunnel.VpsA.Title,
-            "не удалось завернуть клиентский трафик в туннель", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.TunnelRouting.RouteFailed"), cancellationToken).ConfigureAwait(false);
 
         await RunAsync(sessionB, ServerSideCommand(_clientSubnets), _tunnel.VpsB.Title,
-            "не удалось включить NAT и пересылку для клиентских подсетей", cancellationToken)
+            Localizer.T("Steps.TunnelRouting.NatFailed"), cancellationToken)
             .ConfigureAwait(false);
 
-        Result = $"A: {string.Join(", ", _clientSubnets)} → {tunnelInterface} (пересылка разрешена); " +
-                 "B: MASQUERADE в интернет и пересылка для тех же подсетей";
+        Result = Localizer.F("Steps.TunnelRouting.Result",
+            ("subnets", string.Join(", ", _clientSubnets)), ("interface", tunnelInterface));
     }
 
     /// <summary>

@@ -71,16 +71,16 @@ public sealed class PortForwardStep : AbstractPipeStep
     protected override async Task RunStepPipe(CancellationToken cancellationToken)
     {
         if (_tunnel.VpsA is null || _tunnel.VpsB is null)
-            throw new DeploymentException("у туннеля не заданы стороны: пробрасывать некуда");
+            throw new DeploymentException(Localizer.T("Steps.PortForward.SidesMissing"));
 
         if (!TryGetAddresses(out var addressOfA, out var addressOfB))
         {
             throw new DeploymentException(
-                "у сторон туннеля некорректные адреса: проброс строится по туннельным адресам A и B");
+                Localizer.T("Steps.PortForward.BadAddresses"));
         }
 
         if (_rules.Count == 0 || _rules.Any(rule => rule.PublicPort == 0 || rule.TargetPort == 0))
-            throw new DeploymentException("у сервиса не заданы порты для проброса");
+            throw new DeploymentException(Localizer.T("Steps.PortForward.PortsMissing"));
 
         var sessionA = await Task.Run(() => _sessions.Session(_tunnel.VpsA!), cancellationToken)
             .ConfigureAwait(false);
@@ -89,16 +89,15 @@ public sealed class PortForwardStep : AbstractPipeStep
             .ConfigureAwait(false);
 
         await RunAsync(sessionA, ClientSideCommand(_rules, addressOfB, _tunnel, _options), _tunnel.VpsA.Title,
-            "не удалось настроить проброс порта на стороне A", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.PortForward.ForwardFailed"), cancellationToken).ConfigureAwait(false);
 
         await RunAsync(sessionB, ServerSideCommand(_rules, addressOfA, _options), _tunnel.VpsB.Title,
-            "не удалось открыть порт сервиса на стороне B", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.PortForward.OpenFailed"), cancellationToken).ConfigureAwait(false);
 
         var described = string.Join(", ",
             _rules.Select(rule => $"{rule.PublicPort} → {addressOfB}:{rule.TargetPort}"));
 
-        Result = $"A: {described}; B: порты {string.Join(", ", _rules.Select(rule => rule.TargetPort))} " +
-                 $"открыты для {addressOfA}";
+        Result = Localizer.F("Steps.PortForward.Result", ("routes", described), ("ports", string.Join(", ", _rules.Select(rule => rule.TargetPort))), ("address", addressOfA));
     }
 
     /// <summary>Туннельные адреса сторон без масок: по ним идёт проброс.</summary>

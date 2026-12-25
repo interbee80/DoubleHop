@@ -59,14 +59,14 @@ public sealed class PullImageStep : AbstractPipeStep
 
         if (await ExistsAsync(session, cancellationToken).ConfigureAwait(false))
         {
-            Result = $"образ {_options.Image} уже на узле";
+            Result = Localizer.F("Steps.PullImage.AlreadyPresent", ("image", _options.Image));
             return;
         }
 
         // Скачивание идёт с реестра: ошибки сети и «pull access denied» отдаём как есть,
         // с подсказкой из RemoteProblem.
         await RunAsync(session, PullCommand, _options.PullTimeout,
-            $"не удалось скачать образ {_options.Image}", cancellationToken).ConfigureAwait(false);
+            Localizer.F("Steps.PullImage.PullFailed", ("image", _options.Image)), cancellationToken).ConfigureAwait(false);
 
         Pulled = true;
 
@@ -74,11 +74,11 @@ public sealed class PullImageStep : AbstractPipeStep
         if (!await ExistsAsync(session, cancellationToken).ConfigureAwait(false))
         {
             throw new DeploymentException(
-                $"после docker pull на «{_node.Title}» нет образа {_options.Image}: " +
-                "проверьте имя тега и доступ узла к реестру");
+                Localizer.F("Steps.PullImage.MissingAfterPull",
+                    ("node", _node.Title), ("image", _options.Image)));
         }
 
-        Result = $"образ {_options.Image} скачан";
+        Result = Localizer.F("Steps.PullImage.Pulled", ("image", _options.Image));
     }
 
     /// <summary>Команда скачивания.</summary>

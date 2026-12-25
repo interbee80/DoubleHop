@@ -89,7 +89,7 @@ public sealed class MtProtoServiceStep : AbstractPipeStep
             .ConfigureAwait(false);
 
         await docker.RunAsync($"mkdir -p {RemotePath.Quote(plan.DataDirectory)}",
-            _options.CommandTimeout, "не удалось создать каталог сервиса", cancellationToken).ConfigureAwait(false);
+            _options.CommandTimeout, Localizer.T("Steps.Error.DirFailed"), cancellationToken).ConfigureAwait(false);
 
         var filesUpdated = await docker.WriteFilesAsync(plan.Files, cancellationToken).ConfigureAwait(false);
         var keysUpdated = await WriteKeysAsync(docker, plan, cancellationToken).ConfigureAwait(false);
@@ -112,9 +112,7 @@ public sealed class MtProtoServiceStep : AbstractPipeStep
                 var logs = await docker.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
 
                 throw new DeploymentException(
-                    $"контейнер {container} на узле «{_node.Title}» завершился сразу после запуска" +
-                    (logs.Length > 0 ? $": {logs}" : ". Вывода в журнале нет") +
-                    $". Смотрите {plan.DataDirectory} и журнал mtproto-proxy в выводе контейнера");
+                    Localizer.F("Steps.Common.ContainerExited", ("container", container), ("node", _node.Title), ("logs", logs.Length > 0 ? ": " + logs : ". " + Localizer.T("Steps.Error.NoLogs"))) + Localizer.F("Steps.MtProtoService.ContainerExitedHint", ("dir", plan.DataDirectory)));
             }
         }
 
@@ -122,22 +120,21 @@ public sealed class MtProtoServiceStep : AbstractPipeStep
         // в каком он идёт клиенту. Копия в плане разошлась бы при первой же правке формата.
         PublicLink = string.IsNullOrWhiteSpace(_service.PublicLink) ? null : _service.PublicLink;
 
-        var applied = $"порт B:{plan.ContainerPort}, A:{plan.EntryPort}" +
-                      (plan.FakeTls ? $", FakeTLS ({plan.FakeTlsDomain})" : ", без маскировки");
+        var applied = Localizer.F("Steps.MtProtoService.Applied", ("containerPort", plan.ContainerPort), ("entryPort", plan.EntryPort), ("masking", plan.FakeTls ? Localizer.F("Steps.MtProtoService.FakeTls", ("domain", plan.FakeTlsDomain)) : Localizer.T("Steps.MtProtoService.NoMasking")));
 
         if (plan.AdditionalSecrets.Count > 0)
-            applied += $", доп. секретов {plan.AdditionalSecrets.Count}";
+            applied += Localizer.F("Steps.MtProtoService.AdditionalSecrets", ("count", plan.AdditionalSecrets.Count));
 
         if (Pulled)
-            applied += ", образ скачан";
+            applied += Localizer.T("Steps.Common.ImagePulled");
 
         if (filesUpdated || keysUpdated)
-            applied += ", конфиг обновлён";
+            applied += Localizer.T("Steps.Common.ConfigUpdated");
 
         if (recreated)
-            applied += ", контейнер пересоздан";
+            applied += Localizer.T("Steps.Common.ContainerRecreated");
 
-        Result = $"MTProxy на «{_node.Title}»: {applied}";
+        Result = Localizer.F("Steps.MtProtoService.Result", ("node", _node.Title), ("applied", applied));
     }
 
     /// <summary>Публичный адрес узла: нужен mtproto-proxy для регистрации за NAT.</summary>
@@ -155,8 +152,7 @@ public sealed class MtProtoServiceStep : AbstractPipeStep
     private async Task<bool> WriteKeysAsync(ContainerRun docker, MtprotoPlan plan, CancellationToken cancellationToken)
     {
         var keys = _keys.Keys ?? throw new DeploymentException(
-            "внешние ключи Telegram не получены: шаг «Внешние ключи Telegram» не передал данные. " +
-            "Смотрите ошибку на этом шаге — без ключей прокси не поднимется");
+            Localizer.T("Steps.Error.KeysMissing"));
 
         var secret = await docker
             .WriteIfChangedAsync($"{plan.DataDirectory}/{Consts.Files.ProxySecret}", keys.Secret, cancellationToken)

@@ -53,13 +53,14 @@ public sealed class ConfigCheckStep : AbstractPipeStep
         var services = _project.Services.Count(service => service.On);
         var ports = ConfigValidator.CollectPorts(_project).Count;
 
-        Result = $"проверено: туннелей {tunnels}, сервисов {services}, занятых портов {ports}";
+        Result = Localizer.F("Steps.ConfigCheck.Result",
+            ("tunnels", tunnels), ("services", services), ("ports", ports));
 
         if (Problems.Count == 0)
             return Task.CompletedTask;
 
         throw new DeploymentException(
-            $"конфигурация не сходится — проблем {Problems.Count}:" + Environment.NewLine +
+            Localizer.F("Steps.ConfigCheck.NotValid", ("count", Problems.Count)) + Environment.NewLine +
             string.Join(Environment.NewLine, Problems.Select(problem => "• " + problem)));
     }
 
@@ -76,12 +77,12 @@ public sealed class ConfigCheckStep : AbstractPipeStep
     {
         foreach (var service in _project.Services.Where(service => service.On))
         {
-            var subject = $"сервис «{service.Title}»";
+            var subject = Localizer.F("Issue.Subject.Service", ("title", service.Title));
 
             if (!ServiceKinds.TryGet(service.Protocol, out var kind))
             {
                 yield return new ConfigProblem(
-                    $"протокол {service.Protocol} не описан в реестре: сервис нельзя развернуть", subject);
+                    Localizer.F("Steps.ConfigCheck.ProtocolUnregistered", ("protocol", service.Protocol)), subject);
                 continue;
             }
 

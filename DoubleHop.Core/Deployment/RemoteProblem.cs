@@ -1,4 +1,5 @@
 using System;
+using DoubleHop.Core.Localization;
 using DoubleHop.Core.Ssh;
 
 namespace DoubleHop.Core.Deployment;
@@ -9,8 +10,8 @@ namespace DoubleHop.Core.Deployment;
 /// <remarks>
 /// <para>
 /// Формат одинаков для всех шагов: «&lt;что делали&gt; на «&lt;узел&gt;» (код N): &lt;вывод&gt;».
-/// Если в выводе есть знакомая проблема, к сообщению добавляется короткая подсказка —
-/// что именно смотреть и чем освобождать.
+/// Каркас фразы и подсказки — из файла языка: в английском интерфейсе шаг должен читаться
+/// по-английски, а вывод самой команды остаётся как есть (это текст узла, не наш).
 /// </para>
 /// <para>
 /// Подсказка не заменяет вывод: без исходного текста по одному «освободите место» не понять,
@@ -29,8 +30,11 @@ public static class RemoteProblem
             ? result.TrimmedOutput
             : result.TrimmedError;
 
-        var message = $"{failure} на «{node}» (код {result.ExitCode})" +
-                      (string.IsNullOrWhiteSpace(details) ? "" : $": {details}");
+        var message = Localizer.F("Error.Remote.Describe",
+            ("failure", failure), ("node", node), ("code", result.ExitCode));
+
+        if (!string.IsNullOrWhiteSpace(details))
+            message += ": " + details;
 
         return Hint(details) is { } hint ? message + " — " + hint : message;
     }
@@ -42,29 +46,28 @@ public static class RemoteProblem
             return null;
 
         // Порядок значим: место на диске объясняет и «cannot write», и половину прочих кодов.
+        // Ищем по выводу команды — он всегда английский, поэтому шаблоны не переводятся.
         if (Contains(output, "No space left on device"))
-            return "на узле кончилось место: освободите диск и запустите шаг снова " +
-                   "(df -h, du -sh /var/lib/docker, docker system prune -af, " +
-                   "apt-get clean, journalctl --vacuum-size=100M)";
+            return Localizer.T("Error.Remote.Hint.NoSpace");
 
         if (Contains(output, "Cannot allocate memory")
             || Contains(output, "Out of memory")
             || Contains(output, "Killed"))
-            return "на узле не хватает памяти: закройте лишние процессы или возьмите сервер крупнее";
+            return Localizer.T("Error.Remote.Hint.NoMemory");
 
         if (Contains(output, "Could not resolve host")
             || Contains(output, "Temporary failure in name resolution")
             || Contains(output, "Failed to connect")
             || Contains(output, "Connection timed out")
             || Contains(output, "Connection refused"))
-            return "узел не доходит до внешнего адреса: проверьте DNS и исходящие соединения";
+            return Localizer.T("Error.Remote.Hint.Network");
 
         if (Contains(output, "Permission denied (publickey")
             || Contains(output, "Authentication failed"))
-            return "узел не пустил по SSH: проверьте пользователя и ключ в настройках узла";
+            return Localizer.T("Error.Remote.Hint.Auth");
 
         if (Contains(output, "command not found"))
-            return "на узле нет нужной команды: шаг рассчитан на другой дистрибутив";
+            return Localizer.T("Error.Remote.Hint.CommandMissing");
 
         return null;
     }

@@ -72,7 +72,7 @@ public sealed class Socks5ServiceStep : AbstractPipeStep
             .ConfigureAwait(false);
 
         await docker.RunAsync($"mkdir -p {RemotePath.Quote(plan.DataDirectory)}",
-            _options.CommandTimeout, "не удалось создать каталог сервиса", cancellationToken).ConfigureAwait(false);
+            _options.CommandTimeout, Localizer.T("Steps.Error.DirFailed"), cancellationToken).ConfigureAwait(false);
 
         var filesUpdated = await docker.WriteFilesAsync(plan.Files, cancellationToken).ConfigureAwait(false);
 
@@ -92,25 +92,23 @@ public sealed class Socks5ServiceStep : AbstractPipeStep
                 var logs = await docker.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
 
                 throw new DeploymentException(
-                    $"контейнер {container} на узле «{_node.Title}» завершился сразу после запуска" +
-                    (logs.Length > 0 ? $": {logs}" : ". Вывода в журнале нет") +
-                    $". Смотрите {plan.ConfigPath} и журнал 3proxy в выводе контейнера");
+                    Localizer.F("Steps.Socks5Service.ContainerExited", ("container", container), ("node", _node.Title), ("logs", logs.Length > 0 ? ": " + logs : ". " + Localizer.T("Steps.Error.NoLogs"))) + Localizer.F("Steps.Socks5Service.ContainerExitedHint", ("config", plan.ConfigPath)));
             }
         }
 
         PublicLink = plan.PublicLink;
 
-        var applied = $"порт B:{plan.ContainerPort}, A:{plan.EntryPort}, логин {plan.User}";
+        var applied = Localizer.F("Steps.Socks5Service.Applied", ("containerPort", plan.ContainerPort), ("entryPort", plan.EntryPort), ("user", plan.User));
 
         if (Pulled)
-            applied += ", образ скачан";
+            applied += Localizer.T("Steps.Common.ImagePulled");
 
         if (filesUpdated)
-            applied += ", конфиг обновлён";
+            applied += Localizer.T("Steps.Common.ConfigUpdated");
 
         if (recreated)
-            applied += ", контейнер пересоздан";
+            applied += Localizer.T("Steps.Common.ContainerRecreated");
 
-        Result = $"SOCKS5 на «{_node.Title}»: {applied}";
+        Result = Localizer.F("Steps.Socks5Service.Result", ("node", _node.Title), ("applied", applied));
     }
 }

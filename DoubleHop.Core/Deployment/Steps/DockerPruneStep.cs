@@ -66,8 +66,8 @@ public sealed class DockerPruneStep : AbstractPipeStep
         if (before.IsClean(_options.PruneBuildCache))
         {
             Result = before.Images == 0
-                ? "образов нет — чистить нечего"
-                : $"висячих образов нет, образов на узле {before.Images}";
+                ? Localizer.T("Steps.DockerPrune.NothingToPrune")
+                : Localizer.F("Steps.DockerPrune.NoDangling", ("count", before.Images));
 
             return;
         }
@@ -76,7 +76,7 @@ public sealed class DockerPruneStep : AbstractPipeStep
 
         // Висячие образы: остатки пересборок с переехавшим тегом.
         var images = await RunAsync(session, ImagesPruneCommand, _options.CommandTimeout,
-            "не удалось почистить образы", cancellationToken).ConfigureAwait(false);
+            Localizer.T("Steps.DockerPrune.ImagesFailed"), cancellationToken).ConfigureAwait(false);
 
         var imagesReclaimed = ReadReclaimed(images);
         if (imagesReclaimed is not null)
@@ -85,7 +85,7 @@ public sealed class DockerPruneStep : AbstractPipeStep
         if (_options.PruneBuildCache)
         {
             var cache = await RunAsync(session, BuilderPruneCommand, _options.CommandTimeout,
-                "не удалось почистить кэш сборки", cancellationToken).ConfigureAwait(false);
+                Localizer.T("Steps.DockerPrune.CacheFailed"), cancellationToken).ConfigureAwait(false);
 
             var cacheReclaimed = ReadReclaimed(cache);
             if (cacheReclaimed is not null)
@@ -99,8 +99,8 @@ public sealed class DockerPruneStep : AbstractPipeStep
         // Docker может ответить «0B»: чистка прошла, но удалять было нечего —
         // так и пишем, чтобы это не выглядело как освобождённое место.
         Result = Reclaimed is null
-            ? $"чистка выполнена, место не освободилось; образов {after.Images}"
-            : $"освобождено {Reclaimed}; образов осталось {after.Images}";
+            ? Localizer.F("Steps.DockerPrune.NoSpaceFreed", ("count", after.Images))
+            : Localizer.F("Steps.DockerPrune.Freed", ("freed", Reclaimed), ("count", after.Images));
     }
 
     #region Команды

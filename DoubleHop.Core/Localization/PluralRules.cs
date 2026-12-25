@@ -1,4 +1,5 @@
 using System;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Localization;
 

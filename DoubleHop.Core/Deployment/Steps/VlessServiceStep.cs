@@ -72,7 +72,7 @@ public sealed class VlessServiceStep : AbstractPipeStep
             .ConfigureAwait(false);
 
         await docker.RunAsync($"mkdir -p {RemotePath.Quote(plan.DataDirectory)}",
-            _options.CommandTimeout, "не удалось создать каталог сервиса", cancellationToken).ConfigureAwait(false);
+            _options.CommandTimeout, Localizer.T("Steps.Error.DirFailed"), cancellationToken).ConfigureAwait(false);
 
         var filesUpdated = await docker.WriteFilesAsync(plan.Files, cancellationToken).ConfigureAwait(false);
 
@@ -92,27 +92,24 @@ public sealed class VlessServiceStep : AbstractPipeStep
                 var logs = await docker.ReadLogsAsync(container, cancellationToken).ConfigureAwait(false);
 
                 throw new DeploymentException(
-                    $"контейнер {container} на узле «{_node.Title}» завершился сразу после запуска" +
-                    (logs.Length > 0 ? $": {logs}" : ". Вывода в журнале нет") +
-                    $". Смотрите {plan.ConfigPath} и журнал Xray в выводе контейнера");
+                    Localizer.F("Steps.Common.ContainerExited", ("container", container), ("node", _node.Title), ("logs", logs.Length > 0 ? ": " + logs : ". " + Localizer.T("Steps.Error.NoLogs"))) + Localizer.F("Steps.VlessService.ContainerExitedHint", ("config", plan.ConfigPath)));
             }
         }
 
         // Ссылку собирает модель: она знает и адрес узла A, и параметры Reality.
         PublicLink = string.IsNullOrWhiteSpace(_service.PublicLink) ? null : _service.PublicLink;
 
-        var applied = $"порт B:{plan.ContainerPort}, A:{_service.PublicPort}, " +
-                      $"маскировка {plan.Dest}, SNI {string.Join(", ", plan.ServerNames)}";
+        var applied = Localizer.F("Steps.VlessService.Applied", ("containerPort", plan.ContainerPort), ("entryPort", _service.PublicPort), ("dest", plan.Dest), ("sni", string.Join(", ", plan.ServerNames)));
 
         if (Pulled)
-            applied += ", образ скачан";
+            applied += Localizer.T("Steps.Common.ImagePulled");
 
         if (filesUpdated)
-            applied += ", конфиг обновлён";
+            applied += Localizer.T("Steps.Common.ConfigUpdated");
 
         if (recreated)
-            applied += ", контейнер пересоздан";
+            applied += Localizer.T("Steps.Common.ContainerRecreated");
 
-        Result = $"VLESS на «{_node.Title}»: {applied}";
+        Result = Localizer.F("Steps.VlessService.Result", ("node", _node.Title), ("applied", applied));
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Localization;
 

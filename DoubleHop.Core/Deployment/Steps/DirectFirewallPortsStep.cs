@@ -100,13 +100,14 @@ public sealed class DirectFirewallPortsStep : AbstractPipeStep
         if (!result.Success)
         {
             throw new DeploymentException(RemoteProblem.Describe(
-                "не удалось открыть порты сервисов, развёрнутых напрямую", _node.Title, result));
+                Localizer.T("Steps.DirectFirewallPorts.OpenFailed"), _node.Title, result));
         }
 
         Result = rules.Length == 0
-            ? "открывать нечего: порты сервисов не заданы, прежние правила сняты"
-            : "открыто — " + string.Join("; ", rules.Select(rule =>
-                $"{rule.Transport.ToUpperInvariant()} {rule.Port} («{rule.Owner}»)"));
+            ? Localizer.T("Steps.DirectFirewallPorts.NothingToOpen")
+            : Localizer.T("Steps.DirectFirewallPorts.OpenedPrefix") + string.Join("; ", rules.Select(rule =>
+                Localizer.F("Steps.DirectFirewallPorts.Rule",
+                    ("transport", rule.Transport.ToUpperInvariant()), ("port", rule.Port), ("owner", rule.Owner))));
     }
 
     /// <summary>
