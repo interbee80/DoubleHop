@@ -29,9 +29,6 @@ public sealed record NodeWorkload(
     bool InTunnel,
     bool IsEnabled)
 {
-    /// <summary>Транспорт порта: у AmneziaWG это UDP, у остальных TCP.</summary>
-    public NetProtocol Transport => ServiceKinds.Transport(Protocol);
-
     /// <summary>
     /// Контейнер должен существовать: выключенный сервис в проекте есть, но его не разворачивают.
     /// </summary>
@@ -104,17 +101,24 @@ public static class NodeDeployment
             if (!Hosts(service, node))
                 continue;
 
+            // Сервис под выключенным туннелем не разворачивают, даже если сам он включён:
+            // иначе экран скажет «не развёрнут» (янтарное, тревожное) там, где всё правильно —
+            // контейнера нет по замыслу пользователя.
             workloads.Add(new NodeWorkload(
                 Title: service.Title,
                 Container: service.ContainerName,
                 Protocol: service.Protocol,
                 EntryPort: service.EntryPort,
                 InTunnel: service.IsTunnel,
-                IsEnabled: service.On));
+                IsEnabled: service.On && TunnelEnabled(service)));
         }
 
         return workloads;
     }
+
+    /// <summary>Включён ли туннель, через который идёт сервис; для прямого сервиса — всегда да.</summary>
+    private static bool TunnelEnabled(AbstractServiceViewModels service) =>
+        service.ServiceRoute is not TunnelViewModels tunnel || tunnel.On;
 
     /// <summary>
     /// Стоит ли контейнер сервиса на этом узле.
@@ -142,8 +146,15 @@ public static class NodeDeployment
     /// <remarks>
     /// <para>
     /// На телефоне каждое SSH-обращение стоит батареи и времени, поэтому состояние снимается
-    /// разом: <c>docker inspect</c> по списку имён печатает «имя|запущен|статус», а ошибка
-    /// docker (демон не отвечает, docker не установлен) уходит в stderr и видна вызывающему.
+    /// разом: <c>docker inspect</c> по списку имён печатает «имя|запущен|статус».
+    /// </para>
+    /// <para>
+    /// <b>Код возврата печатается явно.</b> В POSIX-shell код возврата конвейера — это код
+    /// последней команды: собери мы «docker | sed», успех определял бы <c>sed</c>, а не docker,
+    /// и «docker не установлен» выглядело бы как нормальный ответ. Поэтому код берётся сразу
+    /// после <c>docker inspect</c>, внутри подоболочки и до конвейера, и приезжает строкой
+    /// <see cref="ExitMarker"/>. <c>sed</c> заменён на <c>awk</c>: он уже нужен
+    /// <see cref="ResourceProbe"/> и есть там, где docker whisper-образ без sed.
     /// </para>
     /// <para>
     /// Порты <c>-p</c> и здоровье не запрашиваются: для пульта достаточно «работает /
@@ -158,12 +169,23 @@ public static class NodeDeployment
             return "true";
 
         var builder = new StringBuilder();
-        builder.Append("docker inspect -f '{{.Name}}|{{.State.Running}}|{{.State.Status}}'");
+
+        // Префикс «DOCKER » ставит awk, а не sed: код возврата принадлежит docker.
+        builder.Append("{ docker inspect -f '{{.Name}}|{{.State.Running}}|{{.State.Status}}'");
 
         foreach (var workload in workloads)
             builder.Append(' ').Append(RemotePath.Quote("/" + workload.Container));
 
-        builder.Append(" 2>&1");
+        builder.Append(" 2>&1; echo \"").Append(ExitMarker).Append(" $?\"; }");
+        builder.Append(" | awk '{ print \"").Append(NodeProbe.StatusMarker).Append("\" $0 }'");
+
         return builder.ToString();
     }
+
+    /// <summary>Метка строки с кодом возврата docker в выводе опроса.</summary>
+    /// <remarks>
+    /// Отдельная от <see cref="NodeProbe.StatusMarker"/>: строка приходит в тот же поток,
+    /// что и таблица, и разбирается по имени, а не по позиции.
+    /// </remarks>
+    public const string ExitMarker = "DOCKEREXIT";
 }

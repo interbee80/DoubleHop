@@ -65,7 +65,10 @@ public static class ConfigValidator
     /// </summary>
     /// <remarks>
     /// Контейнер туннеля живёт на обеих сторонах — имя у него одно, но узлы разные, поэтому
-    /// это не конфликт. Контейнер сервиса стоит на стороне B: там его порт и там он работает.
+    /// это не конфликт. Контейнер сервиса стоит на стороне, которую называет реестр протоколов:
+    /// у AmneziaWG это A (клиенты приходят прямо на контейнер), у прокси — B (порт открыт
+    /// на A и пробрасывается через туннель). Правило то же, что в <c>PipeBuilder</c> и
+    /// <see cref="Monitoring.NodeDeployment"/>: разойтись они не должны.
     /// </remarks>
     public static IReadOnlyList<ContainerUsage> CollectContainers(ProjectViewModel project)
     {
@@ -97,10 +100,18 @@ public static class ConfigValidator
                 continue;
             }
 
-            if (service.ServiceRoute is not TunnelViewModels tunnel || !tunnel.On || tunnel.VpsB is not { } server)
+            if (service.ServiceRoute is not TunnelViewModels tunnel || !tunnel.On)
                 continue;
 
-            usages.Add(new ContainerUsage(server.Id, server.Title, service.ContainerName, owner));
+            // Сторона — из реестра, а не «всегда B»: у AmneziaWG контейнер на A, и проверка
+            // конфликта имени должна смотреть туда же, куда его поставит пайп.
+            var onEntry = ServiceKinds.TryGet(service.Protocol, out var kind)
+                          && kind.Location == ServiceLocation.Entry;
+
+            if ((onEntry ? tunnel.VpsA : tunnel.VpsB) is not { } host)
+                continue;
+
+            usages.Add(new ContainerUsage(host.Id, host.Title, service.ContainerName, owner));
         }
 
         return usages;

@@ -73,4 +73,37 @@ public sealed class ProjectSession
         Store.Remember(path, name);
         Refresh();
     }
+
+    /// <summary>
+    /// Сохраняет открытый проект обратно в его файл.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Нужно после замены пейлоада секрета: иначе введённый на телефоне пароль живёт только
+    /// до перезапуска, и приложение просит его снова каждый сеанс. Пишется <b>копия</b>
+    /// в рабочем каталоге приложения — исходный файл, который пользователь прислал,
+    /// не трогается, и настольный пейлоад в нём цел.
+    /// </para>
+    /// <para>
+    /// Неудача сохранения — это <c>false</c>, а не исключение: вызывающий покажет сообщение,
+    /// а введённый пароль при этом остаётся рабочим до конца сеанса.
+    /// </para>
+    /// </remarks>
+    /// <returns><c>false</c> — сохранить не удалось (нет пути, файл недоступен, ошибка записи).</returns>
+    public bool Save()
+    {
+        if (Project is not { } project || Path is not { } path)
+            return false;
+
+        try
+        {
+            ProjectFile.Save(project, path);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Problem = exception.Message;
+            return false;
+        }
+    }
 }

@@ -33,14 +33,19 @@ public sealed class NodeViewModel : ObservableObject
     private string _status = "";
     private string _problem = "";
 
-    public NodeViewModel(ProjectSession session, NodeProbe? probe = null)
+    /// <param name="session">Открытый проект: из него берётся узел.</param>
+    /// <param name="probe">
+    /// Опрос узла. Приходит из DI как синглтон: база прошлых замеров живёт в нём, и от неё
+    /// зависит показ загрузки процессора. Новый экземпляр на каждый переход означал бы,
+    /// что CPU не показывается никогда — её считают по приращению счётчиков между замерами.
+    /// </param>
+    public NodeViewModel(ProjectSession session, NodeProbe probe)
     {
-        _session = session;
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(probe);
 
-        _probe = probe ?? new NodeProbe(
-            new Core.Deployment.Ssh.SshSessions(
-                new Core.Deployment.Options.SshSessionsOptions(
-                    TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(15))));
+        _session = session;
+        _probe = probe;
     }
 
     /// <summary>Строки сервисов и туннелей узла.</summary>
@@ -174,13 +179,13 @@ public sealed class NodeViewModel : ObservableObject
                 : ContainerReport.Unknown(row.Workload.Container));
         }
 
-        // Узел отвечает — значит его прошлый замер больше не нужен как «последний известный».
+        // Замер не удался — возможно, узел перезагрузился, и счётчики /proc/stat начались
+        // заново. Базу лучше забыть, чтобы не считать приращение через перезагрузку.
         if (!snapshot.Reachable)
             _probe.Forget(node);
     }
 
-    private static string Percent(double value) =>
-        value.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + "%";
+    private static string Percent(double value) => NodeResources.Format(value);
 }
 
 /// <summary>Сервис или туннель в списке узла: что это и в каком оно состоянии.</summary>

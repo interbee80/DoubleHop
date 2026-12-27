@@ -4,6 +4,7 @@ using DoubleHop.Core.Localization;
 using DoubleHop.Core.Models;
 using DoubleHop.Core.Monitoring;
 using DoubleHop.Core.Mvvm;
+using DoubleHop.Core.Security;
 using DoubleHop.Mobile.Services;
 
 namespace DoubleHop.Mobile.ViewModels;
@@ -25,6 +26,10 @@ namespace DoubleHop.Mobile.ViewModels;
 /// идёт по кнопке.
 /// </para>
 /// <para>
+/// Публикуется и неудача: иначе недоступный узел выглядит как пустая строка под адресом,
+/// неотличимая от «ещё не мерили», и пользователь не узнаёт, что замер не придёт.
+/// </para>
+/// <para>
 /// Пароли, закрытые настольной машиной, здесь не раскрываются: <see cref="ProjectCredentials"/>
 /// называет такие узлы, а экран просит пароль и перезакрывает его Keystore-ом устройства.
 /// </para>
@@ -39,19 +44,24 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
     private string _notice = "";
     private bool _busy;
 
-    public NodesViewModel(
-        ProjectSession session,
-        NodeMonitor? monitor = null,
-        ProjectImporter? importer = null)
+    /// <param name="session">Открытый проект: из него берутся узлы.</param>
+    /// <param name="monitor">Опрос узлов; приходит из DI, чтобы база замеров была одна на приложение.</param>
+    /// <param name="importer">Выбор файла проекта; тоже из DI.</param>
+    public NodesViewModel(ProjectSession session, NodeMonitor monitor, ProjectImporter importer)
     {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(monitor);
+        ArgumentNullException.ThrowIfNull(importer);
+
         _session = session;
-        _importer = importer ?? new ProjectImporter(session);
-        _monitor = monitor ?? new NodeMonitor();
+        _monitor = monitor;
+        _importer = importer;
 
         Title = Localizer.T("Mobile.Nodes.Title");
         EmptyText = Localizer.T("Mobile.Nodes.Empty");
         NoDataText = Localizer.T("Mobile.Nodes.NoData");
         ImportText = Localizer.T("Mobile.Nodes.Import");
+        UnreachableText = Localizer.T("Mobile.Node.Unreachable");
     }
 
     /// <summary>Заголовок экрана.</summary>
@@ -65,6 +75,9 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>Подпись кнопки импорта проекта.</summary>
     public string ImportText { get; }
+
+    /// <summary>Подпись узла, который не ответил.</summary>
+    public string UnreachableText { get; }
 
     /// <summary>Строки списка узлов.</summary>
     public ObservableCollection<NodeRow> Nodes { get; } = [];
@@ -119,7 +132,8 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
     /// <summary>Читает проект и запускает опрос.</summary>
     /// <remarks>
     /// Проект перечитывается с диска при каждом появлении экрана: так правки, сделанные
-    /// при следующем импорте, видны без перезапуска приложения.
+    /// при следующем импорте, видны без перезапуска приложения. Запуск опроса возвращает
+    /// управление сразу — цикл работает на пуле потоков.
     /// </remarks>
     public async Task OpenAsync()
     {
@@ -168,10 +182,18 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
             }
 
             await _monitor.StopAsync();
-            await LoadProjectAsync();
 
-            Notice = "";
+            // Прошлые замеры относились к узлам прежнего проекта: приращение счётчиков
+            // между разными узлами дало бы неверную загрузку процессора.
+            _monitor.ForgetAll();
+
+            await LoadProjectAsync();
             _monitor.Start(() => Nodes.Select(row => row.Node).ToArray(), PublishAsync);
+        }
+        catch (Exception exception)
+        {
+            // Ошибка на любом шаге импорта — сообщение на экране, а не падение приложения.
+            Notice = exception.Message;
         }
         finally
         {
@@ -184,13 +206,22 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
     /// <summary>
     /// Публикует замер в поток интерфейса: свойства строк привязаны к разметке.
     /// </summary>
-    private Task PublishAsync(VpsViewModels node, NodeResources resources)
+    /// <remarks>
+    /// Состояние приходит и при неудаче, поэтому строка всегда знает, чего ей не хватает.
+    /// Счётчик в <see cref="Status"/> пересчитывается здесь же — иначе он застывает на числе,
+    /// посчитанном до первого замера.
+    /// </remarks>
+    private Task PublishAsync(NodeMeasure measure)
     {
-        var row = Nodes.FirstOrDefault(item => ReferenceEquals(item.Node, node));
+        var row = Nodes.FirstOrDefault(item => ReferenceEquals(item.Node, measure.Node));
         if (row is null)
             return Task.CompletedTask;
 
-        return MainThread.InvokeOnMainThreadAsync(() => row.Apply(resources));
+        return MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            row.Apply(measure.Resources, measure.Problem);
+            UpdateStatus();
+        });
     }
 
     /// <summary>
@@ -214,11 +245,14 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
 
         if (project is not null)
         {
-            foreach (var node in project.Vps)
-                rows.Add(new NodeRow(node));
-
             // Пароли, закрытые другим устройством: без них узел не опросить.
-            foreach (var gap in ProjectCredentials.Gaps(project))
+            var gaps = ProjectCredentials.Gaps(project);
+            var withoutPassword = gaps.Select(gap => gap.Node.Id).ToHashSet();
+
+            foreach (var node in project.Vps)
+                rows.Add(new NodeRow(node, NoDataText, withoutPassword.Contains(node.Id)));
+
+            foreach (var gap in gaps)
                 credentials.Add(new CredentialRow(gap));
         }
 
@@ -235,19 +269,41 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
             OnPropertyChanged(nameof(HasNodes));
             OnPropertyChanged(nameof(HasNoNodes));
             OnPropertyChanged(nameof(NeedsCredentials));
-        });
 
-        await RefreshStatusAsync();
+            UpdateStatus();
+        });
+    }
+
+    /// <summary>
+    /// Показывает причину сбоя, случившегося в обработчике страницы.
+    /// </summary>
+    /// <remarks>
+    /// Обработчики — <c>async void</c>, откуда исключение возвращать некуда. Вместо падения
+    /// процесса причина появляется на экране: пользователь хотя бы видит, что произошло.
+    /// </remarks>
+    public void Report(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        Notice = exception.Message;
     }
 
     /// <summary>
     /// Сохраняет введённый пароль и снимает предупреждение.
     /// </summary>
     /// <remarks>
-    /// Пароль уходит в защищённое хранилище устройства, а пейлоад-заглушка чужой платформы
-    /// заменяется своим: после этого узел опрашивается. Файл проекта при этом правится
-    /// только в памяти — мобильное приложение проект не сохраняет, поэтому закрытый
-    /// на компьютере секрет никуда не денется.
+    /// <para>
+    /// Пароль уходит в защищённое хранилище устройства, а пейлоад-чужой платформы заменяется
+    /// своим: после этого узел опрашивается. Правится только копия проекта в рабочем каталоге
+    /// приложения — исходный файл пользователя не трогается.
+    /// </para>
+    /// <para>
+    /// <b>Не бросает.</b> Запись в сейф может не удаться (Keystore заблокирован, разрешение
+    /// отозвано), и <see cref="VaultSecretBox"/> намеренно бросает
+    /// <see cref="SecretStorageException"/>. Этот метод вызывается из <c>async void</c>-обработчика,
+    /// откуда исключение некуда вернуть: оно уронило бы процесс. Поэтому причина уходит
+    /// в <see cref="Notice"/>, а строка остаётся на месте — иначе пользователь потерял бы
+    /// возможность повторить ввод.
+    /// </para>
     /// </remarks>
     public void ApplyCredential(CredentialRow row, string password)
     {
@@ -259,32 +315,84 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
-        if (row.Gap.MissingRootPassword)
-            row.Gap.Node.Ssh.RootPassword = password;
-        else
-            row.Gap.Node.Ssh.Password = password;
+        try
+        {
+            if (row.Gap.MissingRootPassword)
+                row.Gap.Node.Ssh.RootPassword = password;
+            else
+                row.Gap.Node.Ssh.Password = password;
+        }
+        catch (SecretStorageException exception)
+        {
+            // Сейф недоступен: говорим об этом и оставляем строку, чтобы пароль можно было ввести снова.
+            Notice = exception.Message;
+            return;
+        }
 
         Credentials.Remove(row);
 
         OnPropertyChanged(nameof(NeedsCredentials));
         Notice = "";
+
+        // Пейлоад сменился в памяти — сохраняем копию проекта, чтобы после перезапуска
+        // приложение не просило пароль заново.
+        var saved = _session.Save();
+        if (!saved)
+            Notice = Localizer.T("Mobile.Password.NotSaved");
     }
 
-    private Task RefreshStatusAsync() => MainThread.InvokeOnMainThreadAsync(() =>
+    private Task RefreshStatusAsync() => MainThread.InvokeOnMainThreadAsync(UpdateStatus);
+
+    /// <summary>
+    /// Пересчитывает подпись «измерено N из M».
+    /// </summary>
+    /// <remarks>
+    /// Вызывается после каждой публикации замера и при загрузке проекта. До первого замера
+    /// подпись — «ждём первого замера»; если ни один узел не ответил, но попытки были,
+    /// подпись говорит об этом отдельно, а не молчит.
+    /// </remarks>
+    private void UpdateStatus()
     {
+        if (Nodes.Count == 0)
+        {
+            Status = NoDataText;
+            return;
+        }
+
         var measured = Nodes.Count(row => row.HasResources);
-        Status = measured == 0
-            ? NoDataText
-            : Localizer.F("Mobile.Nodes.Status", ("measured", measured), ("total", Nodes.Count));
-    });
+        var failed = Nodes.Count(row => row.HasProblem);
+
+        Status = (measured, failed) switch
+        {
+            (0, 0) => NoDataText,
+            (0, _) => Localizer.F("Mobile.Nodes.StatusFailed", ("failed", failed), ("total", Nodes.Count)),
+            _ => Localizer.F("Mobile.Nodes.Status", ("measured", measured), ("total", Nodes.Count)),
+        };
+    }
 }
 
 /// <summary>Один узел в списке: имя, адрес и последняя измеренная загрузка.</summary>
 public sealed class NodeRow : ObservableObject
 {
-    private NodeResources? _resources;
+    private readonly string _noDataText;
 
-    public NodeRow(VpsViewModels node) => Node = node;
+    private NodeResources? _resources;
+    private string _problem = "";
+
+    /// <param name="node">Узел проекта.</param>
+    /// <param name="noDataText">Подпись «ждём первого замера» — что показать, пока данных нет.</param>
+    /// <param name="needsPassword">
+    /// Узлу нужен пароль, которого на этом устройстве нет. Такой узел нельзя опросить вовсе,
+    /// и сказать об этом надо сразу в строке, а не оставлять пустые метрики до первого замера.
+    /// </param>
+    public NodeRow(VpsViewModels node, string noDataText, bool needsPassword = false)
+    {
+        Node = node;
+        _noDataText = noDataText;
+
+        if (needsPassword)
+            _problem = Localizer.T("Mobile.Password.Missing");
+    }
 
     /// <summary>Модель узла: из неё берутся имя, адрес и доступ по SSH.</summary>
     public VpsViewModels Node { get; }
@@ -299,13 +407,23 @@ public sealed class NodeRow : ObservableObject
     /// <summary>Загрузка уже измерялась хотя бы раз.</summary>
     public bool HasResources => _resources is not null;
 
-    /// <summary>Строка метрик: «CPU 12% · RAM 45% · HDD 61%».</summary>
+    /// <summary>Последний замер не удался: причина известна.</summary>
+    public bool HasProblem => _problem.Length > 0;
+
+    /// <summary>
+    /// Строка метрик: «CPU 12% · RAM 45% · HDD 61%».
+    /// </summary>
+    /// <remarks>
+    /// Пустой результат не показывается пустотой: пока замера не было, видно «ждём первого
+    /// замера», а при известной ошибке — её причину. Иначе недоступный узел неотличим
+    /// от ещё не опрошенного.
+    /// </remarks>
     public string Metrics
     {
         get
         {
             if (_resources is not { } resources)
-                return "";
+                return _problem.Length > 0 ? _problem : _noDataText;
 
             var parts = new List<string>(3);
 
@@ -321,16 +439,34 @@ public sealed class NodeRow : ObservableObject
         }
     }
 
-    /// <summary>Применяет замер и обновляет привязки строки.</summary>
-    public void Apply(NodeResources resources)
+    /// <summary>Цвет строки: зелёный — данные есть, красный — ошибка, серый — ещё не мерили.</summary>
+    public Color StateColor
     {
-        _resources = resources;
-        OnPropertyChanged(nameof(Metrics));
-        OnPropertyChanged(nameof(HasResources));
+        get
+        {
+            if (HasProblem)
+                return Color.FromArgb("#D14343");
+
+            return HasResources ? Color.FromArgb("#2E9E5B") : Color.FromArgb("#8A93A6");
+        }
     }
 
-    private static string Percent(double value) =>
-        value.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + "%";
+    /// <summary>Применяет результат замера: успешный — метрики, неудачный — причину.</summary>
+    /// <param name="resources">Загрузка; <c>null</c> — замер не удался.</param>
+    /// <param name="problem">Причина неудачи; пусто при успехе.</param>
+    public void Apply(NodeResources? resources, string problem)
+    {
+        // Успех снимает прошлую ошибку: узел снова отвечает.
+        _resources = resources;
+        _problem = resources is null ? problem : "";
+
+        OnPropertyChanged(nameof(Metrics));
+        OnPropertyChanged(nameof(HasResources));
+        OnPropertyChanged(nameof(HasProblem));
+        OnPropertyChanged(nameof(StateColor));
+    }
+
+    private static string Percent(double value) => NodeResources.Format(value);
 }
 
 /// <summary>Узел, которому нужен пароль на этом устройстве.</summary>

@@ -99,34 +99,64 @@ public static class ProjectImport
     /// Похож ли текст на файл проекта, а не на произвольный JSON.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Признаки — обязательные поля схемы: <c>SchemaVersion</c> и хотя бы один из списков
     /// <c>Vps</c> / <c>Tunnels</c> / <c>Services</c>. Всё, что пишет сама программа, их
     /// содержит — включая пустой проект. Настоящий <c>{}</c> или чужой объект их не имеет,
     /// и принимать его за проект значит показать пустой экран вместо понятной ошибки.
+    /// </para>
+    /// <para>
+    /// <b>Разбор снисходительнее, чем кажется.</b> Файл приходит извне — из мессенджера, из
+    /// облака, из чужого git, — и его могли поправить руками. <see cref="ProjectFile.Options"/>
+    /// намеренно разрешает комментарии и висячие запятые и не смотрит на регистр имён, поэтому
+    /// предохранитель обязан разбирать текст теми же правилами. Иначе проект, который основная
+    /// загрузка прочитала бы без единой ошибки, отвергался бы с диагнозом «не файл проекта».
+    /// </para>
     /// </remarks>
     private static bool LooksLikeProject(string json)
     {
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = JsonDocument.Parse(json, new JsonDocumentOptions
+            {
+                // Те же послабления, что в ProjectFile.Options: комментарии и «висячие» запятые.
+                AllowTrailingCommas = true,
+                CommentHandling = JsonCommentHandling.Skip,
+            });
 
             if (document.RootElement.ValueKind != JsonValueKind.Object)
                 return false;
 
             var root = document.RootElement;
 
-            if (!root.TryGetProperty("SchemaVersion", out _))
+            if (!Has(root, "SchemaVersion"))
                 return false;
 
-            return root.TryGetProperty("Vps", out _)
-                   || root.TryGetProperty("Tunnels", out _)
-                   || root.TryGetProperty("Services", out _);
+            return Has(root, "Vps") || Has(root, "Tunnels") || Has(root, "Services");
         }
         catch (JsonException)
         {
             // Не JSON вовсе — разбирать модели тем более нечем.
             return false;
         }
+    }
+
+    /// <summary>
+    /// Есть ли у объекта свойство с таким именем, без учёта регистра.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="ProjectFile.Options"/> ставит <c>PropertyNameCaseInsensitive</c>, поэтому
+    /// <c>"vps"</c> для модели — то же, что <c>"Vps"</c>. Предохранитель не должен быть строже.
+    /// </remarks>
+    private static bool Has(JsonElement element, string name)
+    {
+        foreach (var property in element.EnumerateObject())
+        {
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -156,11 +186,30 @@ public static class ProjectImport
     }
 
     /// <summary>
+    /// Предел размера файла проекта, который принимается с устройства.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Проект — это десятки килобайт: узлы, туннели и сервисы с параметрами. 4 МБ — запас
+    /// в сотню раз, который при этом спасает от выбора «не того» файла: диалог выбора на
+    /// Android не ограничивает тип, и пользователь легко может ткнуть в видео из галереи
+    /// или гигабайтный экспорт другого приложения. На телефоне с 3–4 ГБ ОЗУ такое чтение
+    /// закончится не исключением, а убийством процесса системой — «приложение вылетело».
+    /// </para>
+    /// <para>
+    /// Предел живёт здесь, а не в мобильном классе: только так его можно проверить тестом
+    /// без устройства.
+    /// </para>
+    /// </remarks>
+    public const int MaxBytes = 4 * 1024 * 1024;
+
+    /// <summary>
     /// Принимает уже прочитанное содержимое проекта и кладёт его в рабочий каталог.
     /// </summary>
     /// <remarks>
     /// Основная точка входа: платформа сама решает, как получить текст (поток из SAF,
     /// «Поделиться», вставка), а разбор и раскладка по каталогу остаются общими.
+    /// Размер проверяется и здесь: платформа могла прочитать файл, не спрашивая нас.
     /// </remarks>
     /// <param name="json">Содержимое файла проекта.</param>
     /// <param name="name">Желаемое имя файла без расширения; пусто — запасное.</param>
@@ -168,6 +217,9 @@ public static class ProjectImport
     public static ProjectImportResult ImportText(string? json, string? name, WorkspaceStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
+
+        if (json is { Length: > MaxBytes })
+            return ProjectImportResult.Fail(Localizer.T("Mobile.Import.TooLarge"));
 
         if (!TryParse(json, out var project, out var problem))
             return ProjectImportResult.Fail(problem);

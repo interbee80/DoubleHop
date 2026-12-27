@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Threading;
 using DoubleHop.Core.Deployment.Ssh;
 using DoubleHop.Core.Localization;
 using DoubleHop.Core.Models;
@@ -73,7 +75,8 @@ public sealed class NodeProbe
     /// <remarks>
     /// Контейнеры спрашиваются через <c>docker inspect</c>, и каждая строка его ответа
     /// помечается <see cref="StatusMarker"/>: разбор не путает вывод docker с ответом
-    /// <c>/proc</c> и не зависит от порядка строк.
+    /// <c>/proc</c> и не зависит от порядка строк. Код возврата docker приезжает отдельной
+    /// строкой <see cref="NodeDeployment.ExitMarker"/> — успех определяет он, а не конвейер.
     /// </remarks>
     public static string Command(IReadOnlyList<NodeWorkload> workloads)
     {
@@ -81,7 +84,7 @@ public sealed class NodeProbe
 
         var status = workloads.Count == 0
             ? "true"
-            : NodeDeployment.Command(workloads) + " | sed 's/^/" + StatusMarker + "/'";
+            : NodeDeployment.Command(workloads);
 
         return ResourceProbe.Command + "; " + status;
     }
@@ -92,40 +95,69 @@ public sealed class NodeProbe
     /// <param name="node">Узел проекта.</param>
     /// <param name="workloads">Что на нём ожидается.</param>
     /// <param name="onError">Куда сообщить причину неудачи; <c>null</c> — не сообщать.</param>
+    /// <param name="token">Отмена: проверяется до подключения, чтобы уход с экрана не ждал таймаута.</param>
     public NodeSnapshot Measure(
         VpsViewModels node,
         IReadOnlyList<NodeWorkload> workloads,
-        Action<VpsViewModels, Exception>? onError = null)
+        Action<VpsViewModels, Exception>? onError = null,
+        CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(node);
         ArgumentNullException.ThrowIfNull(workloads);
+
+        // Отмена проверяется до подключения: открывать SSH ради результата, который уже не нужен,
+        // значит занимать канал и тратить батарею.
+        token.ThrowIfCancellationRequested();
 
         try
         {
             using var session = _sessions.Connect(node);
             var result = session.Run(Command(workloads), _commandTimeout);
 
-            if (!result.Success)
-                return Unavailable(workloads, node, Localizer.T("Mobile.Node.Unreachable"));
-
+            // Загрузка разбирается независимо от docker: /proc ответил — данные есть,
+            // даже если контейнеры посмотреть не удалось.
             var resources = MeasureResources(node, result.Output, out var containerOutput);
+            var containers = ContainerStatus.Parse(
+                containerOutput,
+                workloads.Select(workload => workload.Container));
+
+            // Успех определяет код возврата docker, а не команды целиком: строки «docker: not found»
+            // и «Cannot connect to the Docker daemon» не должны выдаваться за состояние контейнеров.
+            var exit = DockerExit(result.Output);
+
+            if (exit is { } code && code != 0)
+            {
+                var problem = Localizer.T("Mobile.Node.DockerUnavailable");
+
+                return new NodeSnapshot(
+                    Resources: resources,
+                    Workloads: workloads,
+                    Containers: AllUnknown(workloads),
+                    Problem: problem);
+            }
+
+            // docker не ответил кодом вовсе (например, вывода не было) — верить нечему.
+            if (exit is null && workloads.Count > 0 && result.Output.Length == 0)
+                return Unavailable(workloads, Localizer.T("Mobile.Node.Unreachable"));
 
             return new NodeSnapshot(
                 Resources: resources,
                 Workloads: workloads,
-                Containers: ContainerStatus.Parse(
-                    containerOutput,
-                    workloads.Select(workload => workload.Container)),
+                Containers: containers,
                 Problem: "");
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {
-            return Unavailable(workloads, node, Localizer.T("Mobile.Node.Unreachable"));
+            return Unavailable(workloads, Localizer.T("Mobile.Node.Unreachable"));
         }
         catch (Exception exception)
         {
             onError?.Invoke(node, exception);
-            return Unavailable(workloads, node, exception.Message);
+            return Unavailable(workloads, exception.Message);
         }
     }
 
@@ -165,21 +197,56 @@ public sealed class NodeProbe
     /// Неизвестно — это не «остановлен»: выдать отказ связи за упавший контейнер значило бы
     /// зря напугать пользователя и спрятать настоящую причину.
     /// </remarks>
-    private static NodeSnapshot Unavailable(
-        IReadOnlyList<NodeWorkload> workloads,
-        VpsViewModels node,
-        string problem)
+    private static NodeSnapshot Unavailable(IReadOnlyList<NodeWorkload> workloads, string problem) =>
+        new(
+            Resources: null,
+            Workloads: workloads,
+            Containers: AllUnknown(workloads),
+            Problem: problem);
+
+    /// <summary>Состояния «неизвестно» для всех контейнеров узла.</summary>
+    private static Dictionary<string, ContainerReport> AllUnknown(IReadOnlyList<NodeWorkload> workloads)
     {
         var reports = new Dictionary<string, ContainerReport>(StringComparer.Ordinal);
 
         foreach (var workload in workloads)
             reports[workload.Container] = ContainerReport.Unknown(workload.Container);
 
-        return new NodeSnapshot(
-            Resources: null,
-            Workloads: workloads,
-            Containers: reports,
-            Problem: problem);
+        return reports;
+    }
+
+    /// <summary>
+    /// Код возврата docker из строки <see cref="NodeDeployment.ExitMarker"/>; <c>null</c> — её нет.
+    /// </summary>
+    /// <remarks>
+    /// Строка приходит помеченной <see cref="StatusMarker"/>, поэтому ищется по метке кода.
+    /// Отсутствие строки означает, что команда не дошла до своего конца (обрыв, старый образ),
+    /// и это отдельный случай: доверять оставшимся строкам нельзя.
+    /// </remarks>
+    public static int? DockerExit(string output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+
+        foreach (var line in output.Split('\n'))
+        {
+            var trimmed = line.Trim();
+
+            if (!trimmed.StartsWith(StatusMarker, StringComparison.Ordinal))
+                continue;
+
+            var payload = trimmed[StatusMarker.Length..].Trim();
+
+            if (!payload.StartsWith(NodeDeployment.ExitMarker, StringComparison.Ordinal))
+                continue;
+
+            var value = payload[NodeDeployment.ExitMarker.Length..].Trim();
+
+            return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var code)
+                ? code
+                : null;
+        }
+
+        return null;
     }
 
     /// <summary>

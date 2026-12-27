@@ -59,8 +59,15 @@ public sealed class ProjectImporter
     /// Импортирует уже выбранный файл: читает его через выданный системой поток.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Читаем поток, а не путь: у файла из чужого приложения (мессенджер, облако) прямого
     /// пути может не быть вовсе — доступ выдаётся дескриптором на один выбор.
+    /// </para>
+    /// <para>
+    /// Чтение ограничено по размеру: диалог выбора не фильтрует тип, и «не тот» файл может
+    /// оказаться гигабайтным видео. Прочитать его целиком на телефоне — значит получить
+    /// убитый системой процесс вместо сообщения об ошибке.
+    /// </para>
     /// </remarks>
     public async Task<ProjectImportResult> ImportAsync(FileResult chosen)
     {
@@ -73,17 +80,49 @@ public sealed class ProjectImporter
             await using var stream = await chosen.OpenReadAsync();
             using var reader = new StreamReader(stream);
 
-            json = await reader.ReadToEndAsync();
+            json = await ReadLimitedAsync(reader);
         }
         catch (Exception)
         {
             return ProjectImportResult.Fail(Localizer.T("Mobile.Import.Unreadable"));
         }
 
-        var result = ProjectImport.ImportText(
-            json,
-            Path.GetFileNameWithoutExtension(chosen.FileName),
-            _session.Store);
+        return Apply(json, Path.GetFileNameWithoutExtension(chosen.FileName));
+    }
+
+    /// <summary>
+    /// Читает текст с пределом; <c>null</c> не возвращает — на превышении отдаёт прочитанное,
+    /// а решение принимает <see cref="ProjectImport.ImportText"/>.
+    /// </summary>
+    /// <remarks>
+    /// Читаем кусками и останавливаемся на пределе: <c>ReadToEndAsync</c> прочитал бы файл
+    /// целиком, даже если он в сотни раз больше разрешённого.
+    /// </remarks>
+    private static async Task<string> ReadLimitedAsync(TextReader reader)
+    {
+        var builder = new System.Text.StringBuilder();
+        var buffer = new char[8192];
+
+        while (true)
+        {
+            var read = await reader.ReadAsync(buffer);
+
+            if (read == 0)
+                return builder.ToString();
+
+            builder.Append(buffer, 0, read);
+
+            // Чуть больше предела — чтобы ImportText сам отказал понятным текстом,
+            // а не мы здесь выдумывали формулировку.
+            if (builder.Length > ProjectImport.MaxBytes)
+                return builder.ToString();
+        }
+    }
+
+    /// <summary>Разбирает текст, кладёт копию в рабочий каталог и запоминает проект.</summary>
+    private ProjectImportResult Apply(string json, string name)
+    {
+        var result = ProjectImport.ImportText(json, name, _session.Store);
 
         // Проект запоминается как последний и сразу читается: при следующем запуске
         // экран откроет именно его.

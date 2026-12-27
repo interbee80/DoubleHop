@@ -95,6 +95,47 @@ public sealed class ProjectImportTests : IDisposable
     }
 
     [Fact]
+    [Trait("Purpose", "Файл с комментарием и висячей запятой принимается: основная загрузка его тоже читает")]
+    public void TolerantJsonIsAccepted()
+    {
+        // Файл пришёл извне и его правили руками: ProjectFile.Options такие послабления
+        // разрешает, поэтому предохранитель не должен быть строже основной загрузки.
+        var json = ProjectFile.ToJson(new ProjectViewModel());
+
+        var withComment = "// правлено руками\n" + json;
+
+        Assert.True(ProjectImport.TryParse(withComment, out _, out var commentProblem), commentProblem);
+
+        // Висячая запятая: добавляем её после последнего свойства.
+        var withComma = json.TrimEnd().TrimEnd('}') + ",\n}";
+        Assert.True(ProjectImport.TryParse(withComma, out _, out var commaProblem), commaProblem);
+    }
+
+    [Fact]
+    [Trait("Purpose", "Имена полей в другом регистре принимаются: модель читает их без учёта регистра")]
+    public void CaseInsensitivePropertyNamesAreAccepted()
+    {
+        var json = """{"schemaversion":"3.0.0","vps":[],"tunnels":[],"services":[]}""";
+
+        Assert.True(ProjectImport.TryParse(json, out var project, out var problem), problem);
+        Check.Equal(0, project!.Vps.Length, "узлов нет");
+    }
+
+    [Fact]
+    [Trait("Purpose", "Слишком большой файл отвергается с понятной причиной, а не читается целиком")]
+    public void OversizedFileIsRejected()
+    {
+        // Проект — десятки килобайт; предел защищает от выбранного «не того» файла.
+        var oversized = new string('x', ProjectImport.MaxBytes + 1);
+
+        var result = ProjectImport.ImportText(oversized, "big", Store());
+
+        Assert.False(result.Success);
+        Assert.False(string.IsNullOrWhiteSpace(result.Problem), "причина названа словами");
+        Assert.Null(result.Path);
+    }
+
+    [Fact]
     [Trait("Purpose", "Принятый проект копируется в рабочий каталог: исходный файл можно удалить")]
     public void CopiesIntoWorkspace()
     {

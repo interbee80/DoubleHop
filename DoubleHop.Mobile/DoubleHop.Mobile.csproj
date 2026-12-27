@@ -35,9 +35,6 @@
 
 		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />
-
-		<!-- Raw Assets -->
-		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -46,9 +43,39 @@
 			один источник правды на все платформы. В APK они попадают как MauiAsset,
 			и читаются через FileSystem.OpenAppPackageFileAsync.
 		-->
-		<MauiAsset Include="..\DoubleHop.App\Languages\*.json"
+		<LanguageAsset Include="..\DoubleHop.App\Languages\*.json" />
+		<MauiAsset Include="@(LanguageAsset)"
 		           LogicalName="Languages/%(Filename)%(Extension)" />
 	</ItemGroup>
+
+	<!--
+		Список языков проверяется на этапе сборки: если в настольном проекте переименуют
+		папку, glob не найдёт ни одного файла, MSBuild промолчит, и APK соберётся без
+		переводов — экран покажет ключи вместо подписей. Пустая выборка должна ронять сборку,
+		а не доезжать до пользователя.
+	-->
+	<Target Name="EnsureLanguageAssets" BeforeTargets="BeforeBuild">
+		<Error Condition="'@(LanguageAsset)' == ''"
+		       Text="Не найдено ни одного файла языков в ..\DoubleHop.App\Languages. Если папка переименована — поправьте LanguageAsset в DoubleHop.Mobile.csproj: без переводов APK бесполезен." />
+	</Target>
+
+	<!--
+		Имена языков для приложения пишутся из того же набора, что уезжает в пакет: второго
+		списка в коде нет. Файл попадает в APK как ассет рядом с самими переводами.
+	-->
+	<Target Name="WriteLanguageManifest" BeforeTargets="BeforeBuild" DependsOnTargets="EnsureLanguageAssets">
+		<ItemGroup>
+			<_LanguageName Include="@(LanguageAsset->'%(Filename)%(Extension)')" />
+		</ItemGroup>
+		<WriteLinesToFile File="$(IntermediateOutputPath)languages.txt"
+		                  Lines="@(_LanguageName)"
+		                  Overwrite="true"
+		                  WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<MauiAsset Include="$(IntermediateOutputPath)languages.txt"
+			           LogicalName="Languages/languages.txt" />
+		</ItemGroup>
+	</Target>
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />

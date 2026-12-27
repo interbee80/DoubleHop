@@ -22,6 +22,15 @@ public static class LanguageAssets
     public const string Folder = "Languages";
 
     /// <summary>
+    /// Имя файла со списком языков внутри пакета.
+    /// </summary>
+    /// <remarks>
+    /// Пишется на этапе сборки из того же набора файлов, что уезжает в APK
+    /// (см. цель <c>WriteLanguageManifest</c> в <c>DoubleHop.Mobile.csproj</c>).
+    /// </remarks>
+    public const string ManifestName = Folder + "/languages.txt";
+
+    /// <summary>
     /// Читает все <c>Languages/*.json</c> из пакета и загружает их в <see cref="Localizer"/>.
     /// </summary>
     /// <param name="preferredCode">Сохранённый выбор языка; <c>null</c> — язык системы, иначе английский.</param>
@@ -54,10 +63,41 @@ public static class LanguageAssets
     /// Имена файлов языков в пакете.
     /// </summary>
     /// <remarks>
-    /// <c>FileSystem</c> не умеет перечислять ассеты, а список платформ ограничен —
-    /// держим его явно. Новый язык добавляется строкой здесь и файлом в
-    /// <c>DoubleHop.App/Languages</c>; пересборки настольного приложения это не требует.
+    /// <para>
+    /// <c>FileSystem</c> не умеет перечислять ассеты, поэтому список приходит из сборки:
+    /// <c>DoubleHop.Mobile.csproj</c> пишет имена файлов в <see cref="ManifestName"/> тем же
+    /// glob-ом, которым они попадают в пакет. Второго списка в коде нет — иначе добавление
+    /// языка требовало бы правки в двух местах, а переименование папки в настольном проекте
+    /// давало бы APK без переводов.
+    /// </para>
+    /// <para>
+    /// Если файл манифеста не найден (старая сборка, ручная выкладка), список оказывается
+    /// пустым, и <see cref="LoadAsync"/> вернёт диагностику «языков нет» — это видно в журнале,
+    /// а не молчаливое «всё по-английски».
+    /// </para>
     /// </remarks>
-    private static Task<IReadOnlyList<string>> ListAsync() =>
-        Task.FromResult<IReadOnlyList<string>>(["en.json", "ru.json"]);
+    private static async Task<IReadOnlyList<string>> ListAsync()
+    {
+        try
+        {
+            await using var stream = await FileSystem.Current.OpenAppPackageFileAsync(ManifestName);
+            using var reader = new StreamReader(stream);
+
+            var names = new List<string>();
+
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                var name = line.Trim();
+
+                if (name.Length > 0)
+                    names.Add(name);
+            }
+
+            return names;
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
 }

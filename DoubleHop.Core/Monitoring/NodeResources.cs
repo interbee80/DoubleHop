@@ -28,4 +28,15 @@ public sealed record NodeResources(
     /// <summary>Проценты в аккуратном виде: одна цифра после запятой, без переполнения диапазона.</summary>
     public static double Percent(double part, double total) =>
         total <= 0 ? 0 : Math.Round(Math.Clamp(100 * part / total, 0, 100), 1);
+
+    /// <summary>
+    /// Проценты для показа: «12,5 %» с одним знаком после запятой, если он есть.
+    /// </summary>
+    /// <remarks>
+    /// Формат задан здесь, а не на каждом экране: одно и то же значение показывают список узлов
+    /// и экран узла, и выглядеть оно должно одинаково. Культура — текущая: на телефоне это
+    /// определяет разделитель дробной части, как и в остальных числах интерфейса.
+    /// </remarks>
+    public static string Format(double value) =>
+        value.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + "%";
 }
