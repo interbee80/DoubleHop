@@ -122,6 +122,33 @@ public sealed class ResourcePollerTests
         Assert.Null(afterForget!.CpuPercent);
     }
 
+    [Fact]
+    [Trait("Purpose", "Отмена до подключения не выдаётся за недоступность узла и не открывает SSH")]
+    public void CancelledMeasureThrowsInsteadOfReportingFailure()
+    {
+        var sessions = new FakeSessions(First);
+        var poller = new ResourcePoller(sessions);
+
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        // Отмена — это «уже не нужно», а не «узел не ответил»: иначе экран показал бы
+        // ложную причину, а вызывающий не смог бы отличить её от настоящего отказа связи.
+        Assert.Throws<OperationCanceledException>(() => poller.Measure(Node(), token: cancellation.Token));
+
+        Check.Equal(0, sessions.Opened, "отменённый замер не должен открывать соединение");
+    }
+
+    [Fact]
+    [Trait("Purpose", "Таймаут сессии остаётся недоступностью узла, а не отменой")]
+    public void SessionTimeoutIsStillUnavailable()
+    {
+        var poller = new ResourcePoller(new FakeSessions(First) { Timeout = true });
+
+        // Без токена отмены истёкший таймаут — обычная недоступность: экран покажет причину.
+        Assert.Null(poller.Measure(Node()));
+    }
+
     /// <summary>Сессии-заглушки: отдают заранее заданные ответы по очереди.</summary>
     private sealed class FakeSessions : ISshSessions
     {
@@ -133,13 +160,25 @@ public sealed class ResourcePollerTests
         /// <summary>Соединение падает, как у недоступного узла.</summary>
         public bool Fail { get; init; }
 
+        /// <summary>Команда не успевает: сессия отвечает истечением таймаута.</summary>
+        public bool Timeout { get; init; }
+
+        /// <summary>Сколько раз открывали соединение: отменённый замер не должен открывать его вовсе.</summary>
+        public int Opened { get; private set; }
+
         public SshSessionsOptions Options { get; } = SshSessionsOptions.Default;
 
         public IRemoteSession Session(VpsViewModels node) => Connect(node);
 
-        public IRemoteSession Connect(VpsViewModels node) => Fail
-            ? throw new InvalidOperationException("узел недоступен")
-            : new FakeSession(this);
+        public IRemoteSession Connect(VpsViewModels node)
+        {
+            if (Fail)
+                throw new InvalidOperationException("узел недоступен");
+
+            Opened++;
+
+            return new FakeSession(this);
+        }
 
         public IRemoteSession? Find(VpsViewModels node) => null;
 
@@ -169,6 +208,9 @@ public sealed class ResourcePollerTests
 
             public SshCommandResult Run(string command, TimeSpan? timeout = null)
             {
+                if (_owner.Timeout)
+                    throw new OperationCanceledException("истёк таймаут команды");
+
                 var output = _owner.Next();
 
                 return new SshCommandResult(command, 0, output, "", TimeSpan.Zero);

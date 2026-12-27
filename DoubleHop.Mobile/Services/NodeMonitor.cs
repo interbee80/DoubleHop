@@ -182,7 +182,7 @@ public sealed class NodeMonitor : IAsyncDisposable
                 // Токен проверяется до подключения: после отмены новые SSH-сеансы не открываются.
                 token.ThrowIfCancellationRequested();
 
-                var measure = Measure(node);
+                var measure = Measure(node, token);
                 await publish(measure).ConfigureAwait(false);
             }
             finally
@@ -201,15 +201,21 @@ public sealed class NodeMonitor : IAsyncDisposable
     /// Недоступный узел — обычное дело на телефоне, поэтому причина возвращается данными,
     /// а не исключением: она нужна экрану, а не журналу.
     /// </remarks>
-    private NodeMeasure Measure(VpsViewModels node)
+    private NodeMeasure Measure(VpsViewModels node, CancellationToken token)
     {
         try
         {
-            var resources = _poller.Measure(node, LogError);
+            var resources = _poller.Measure(node, LogError, token);
 
             return resources is not null
                 ? new NodeMeasure(node, resources, "")
                 : new NodeMeasure(node, null, LocalizerUnreachable());
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Отмену не выдаём за «узел не ответил»: экран уже закрыт, а публикация
+            // чужой ошибки только сбила бы с толку.
+            throw;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

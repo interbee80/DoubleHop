@@ -50,9 +50,19 @@ public sealed class ResourcePoller
     /// </remarks>
     /// <param name="node">Узел с адресом и доступом по SSH.</param>
     /// <param name="onError">Куда сообщить причину неудачи; <c>null</c> — не сообщать.</param>
-    public NodeResources? Measure(VpsViewModels node, Action<VpsViewModels, Exception>? onError = null)
+    /// <param name="token">
+    /// Отмена: проверяется до подключения. Уход с экрана не должен ждать таймаута сессии.
+    /// </param>
+    public NodeResources? Measure(
+        VpsViewModels node,
+        Action<VpsViewModels, Exception>? onError = null,
+        CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(node);
+
+        // Отмена проверяется до подключения: открывать SSH ради результата, который уже
+        // не нужен, значит занимать канал и тратить батарею.
+        token.ThrowIfCancellationRequested();
 
         ResourceSample sample;
 
@@ -64,8 +74,14 @@ public sealed class ResourcePoller
             if (!result.Success || !ResourceProbe.TryParse(result.Output, out sample))
                 return null;
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Отмена извне — не «узел недоступен»: вызывающий уже ушёл, отчитываться не перед кем.
+            throw;
+        }
         catch (OperationCanceledException)
         {
+            // Истёк таймаут сессии: для экрана это обычная недоступность узла.
             return null;
         }
         catch (Exception exception)

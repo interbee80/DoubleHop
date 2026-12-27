@@ -85,14 +85,21 @@
                         <Border.StrokeShape>
                             <RoundRectangle CornerRadius="12"/>
                         </Border.StrokeShape>
-                        <VerticalStackLayout Spacing="3">
-                            <Label Text="{Binding Title}" FontSize="15" FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
-                            <Label Text="{Binding Address}" FontSize="12"
-                                   TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
-                            <Label Text="{Binding Metrics}" FontSize="12.5"
-                                   TextColor="{AppThemeBinding Light=#2B5FD9, Dark=#4F8CFF}"/>
-                        </VerticalStackLayout>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Spacing="3">
+                                <Label Text="{Binding Title}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                                <Label Text="{Binding Address}" FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+                                <Label Text="{Binding Metrics}" FontSize="12.5"
+                                       TextColor="{Binding StateColor}"/>
+                            </VerticalStackLayout>
+                            <!-- Точка состояния: зелёная — данные есть, красная — узел не ответил,
+                                 серая — ещё не мерили. Без неё причина отказа не видна в списке. -->
+                            <BoxView Grid.Column="1" WidthRequest="10" HeightRequest="10"
+                                     CornerRadius="5" VerticalOptions="Start" Margin="0,6,0,0"
+                                     Color="{Binding StateColor}"/>
+                        </Grid>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
