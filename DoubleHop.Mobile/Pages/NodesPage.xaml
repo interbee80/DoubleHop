@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:DoubleHop.Mobile.ViewModels"
+             x:Class="DoubleHop.Mobile.Pages.NodesPage"
+             x:DataType="vm:NodesViewModel"
+             BackgroundColor="{AppThemeBinding Light=#F4F5F8, Dark=#0F1116}">
+
+    <!-- Список узлов проекта: имя, адрес и загрузка, обновляемая по таймеру.
+         Схема-полотно настольной версии на телефоне бессмысленна, поэтому только список.
+         Проект на телефон приходит файлом: отсюда же его и открывают. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Padding="14" RowSpacing="10">
+
+        <VerticalStackLayout Grid.Row="0" Spacing="2">
+            <Label Text="{Binding Title}" FontSize="24" FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+            <Label Text="{Binding Status}" FontSize="12"
+                   TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+        </VerticalStackLayout>
+
+        <!-- Импорт: единственный способ получить проект на телефоне -->
+        <Button Grid.Row="1" Text="{Binding ImportText}" FontSize="14" HeightRequest="44"
+                IsEnabled="{Binding IsNotBusy}"
+                Clicked="OnImportClicked"
+                BackgroundColor="{AppThemeBinding Light=#2B5FD9, Dark=#2B5FD9}"
+                TextColor="#FFFFFF"/>
+
+        <!-- Сообщение о неудаче: не файл проекта, нет доступа к файлу -->
+        <Label Grid.Row="2" Text="{Binding Notice}" IsVisible="{Binding HasNotice}"
+               FontSize="12.5" LineBreakMode="WordWrap"
+               TextColor="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}"/>
+
+        <!-- Подсказка вместо пустого списка: пока проекта нет, объясняем, что делать -->
+        <Border Grid.Row="3" Padding="14" IsVisible="{Binding HasNoNodes}"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151821}"
+                Stroke="{AppThemeBinding Light=#E3E6ED, Dark=#2A2F3A}" StrokeThickness="1">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="12"/>
+            </Border.StrokeShape>
+            <Label Text="{Binding EmptyText}" FontSize="13" LineBreakMode="WordWrap"
+                   TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+        </Border>
+
+        <CollectionView Grid.Row="4" ItemsSource="{Binding Nodes}" SelectionMode="Single"
+                        SelectionChanged="OnNodeSelected">
+            <CollectionView.Header>
+                <!-- Пароли, закрытые другим устройством: пока их нет, узлы не опросить -->
+                <VerticalStackLayout Spacing="8" Margin="0,0,0,10"
+                                     IsVisible="{Binding NeedsCredentials}">
+                    <CollectionView ItemsSource="{Binding Credentials}" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CredentialRow">
+                                <Border Margin="0,0,0,6" Padding="12"
+                                        BackgroundColor="{AppThemeBinding Light=#FFF6E5, Dark=#2A2416}"
+                                        Stroke="{AppThemeBinding Light=#E8C989, Dark=#5A4A22}"
+                                        StrokeThickness="1">
+                                    <Border.StrokeShape>
+                                        <RoundRectangle CornerRadius="12"/>
+                                    </Border.StrokeShape>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                            <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
+                                                   TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                                            <Label Text="{Binding Kind}" FontSize="12"
+                                                   TextColor="{AppThemeBinding Light=#7A6320, Dark=#C9AE6A}"/>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1" Text="🔑" FontSize="16"
+                                                WidthRequest="44" HeightRequest="44"
+                                                Clicked="OnCredentialClicked"
+                                                CommandParameter="{Binding .}"
+                                                BackgroundColor="{AppThemeBinding Light=#E8C989, Dark=#5A4A22}"
+                                                TextColor="{AppThemeBinding Light=#4A3A10, Dark=#F0DFAF}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:NodeRow">
+                    <Border Margin="0,0,0,8" Padding="12"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B1F28}"
+                            Stroke="{AppThemeBinding Light=#E3E6ED, Dark=#2A2F3A}" StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12"/>
+                        </Border.StrokeShape>
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="{Binding Title}" FontSize="15" FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                            <Label Text="{Binding Address}" FontSize="12"
+                                   TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+                            <Label Text="{Binding Metrics}" FontSize="12.5"
+                                   TextColor="{AppThemeBinding Light=#2B5FD9, Dark=#4F8CFF}"/>
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

@@ -112,6 +112,65 @@ public static class Localizer
             LoadFiles(root, loaded, diagnostics);
         }
 
+        Publish(loaded, diagnostics, preferredCode);
+    }
+
+    /// <summary>
+    /// Загружает языки из готовых текстов JSON — для платформ, где файлы лежат в пакете приложения.
+    /// </summary>
+    /// <param name="files">Пары «код языка — содержимое файла»; код равен имени файла без <c>.json</c>.</param>
+    /// <param name="preferredCode">Сохранённый выбор пользователя; <c>null</c> — как в <see cref="Load"/>.</param>
+    /// <remarks>
+    /// <para>
+    /// В .NET MAUI файлы языков — это <c>MauiAsset</c> внутри пакета приложения: каталога на диске
+    /// у них нет, читать их можно только потоком через <c>FileSystem.OpenAppPackageFileAsync</c>.
+    /// Поэтому платформе нужен вход, принимающий уже прочитанный текст, а не путь.
+    /// </para>
+    /// <para>
+    /// Разбор и выбор языка те же, что и при загрузке из каталога: правило отката
+    /// «выбранный → английский → ключ» и язык системы на первом запуске работают одинаково.
+    /// </para>
+    /// </remarks>
+    public static void LoadFrom(IEnumerable<(string Code, string Json)> files, string? preferredCode = null)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+
+        var diagnostics = new List<string>();
+        var loaded = new List<LanguageInfo>();
+
+        foreach (var (code, json) in files)
+        {
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                diagnostics.Add("a language was provided without a code and was skipped");
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                diagnostics.Add($"{code}: empty content, skipped");
+                continue;
+            }
+
+            if (LanguageFileParser.Parse(json, code.Trim(), diagnostics) is { } language)
+                loaded.Add(language);
+        }
+
+        if (loaded.Count == 0)
+            diagnostics.Add("no usable language content provided — every string will show its key");
+
+        Publish(loaded, diagnostics, preferredCode);
+    }
+
+    /// <summary>
+    /// Публикует разобранный набор языков: сортировка, эталон, выбор текущего и событие смены.
+    /// </summary>
+    /// <remarks>
+    /// Общая часть загрузки из каталога и из текстов: правила выбора языка должны быть одни,
+    /// иначе две точки входа разойдутся в поведении.
+    /// </remarks>
+    private static void Publish(List<LanguageInfo> loaded, List<string> diagnostics, string? preferredCode)
+    {
         loaded.Sort(CompareLanguages);
 
         _available = loaded.ToArray();

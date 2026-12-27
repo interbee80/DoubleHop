@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:DoubleHop.Mobile.ViewModels"
+             x:Class="DoubleHop.Mobile.Pages.NodePage"
+             x:DataType="vm:NodeViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="{AppThemeBinding Light=#F4F5F8, Dark=#0F1116}">
+
+    <!-- Экран узла: загрузка и сервисы, развёрнутые именно здесь.
+         Что развёрнуто, решает ядро (NodeDeployment): экран не знает протоколов. -->
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="14" RowSpacing="10">
+
+        <VerticalStackLayout Grid.Row="0" Spacing="2">
+            <Label Text="{Binding Title}" FontSize="24" FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+            <Label Text="{Binding Address}" FontSize="12"
+                   TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+            <Label Text="{Binding Load}" FontSize="12.5"
+                   TextColor="{AppThemeBinding Light=#2B5FD9, Dark=#4F8CFF}"/>
+        </VerticalStackLayout>
+
+        <!-- Опрос по кнопке: узел открывают на несколько секунд, живой таймер тратил бы батарею -->
+        <Button Grid.Row="1" Text="{Binding RefreshText}" FontSize="14" HeightRequest="42"
+                IsEnabled="{Binding IsNotBusy}"
+                Clicked="OnRefreshClicked"
+                BackgroundColor="{AppThemeBinding Light=#2B5FD9, Dark=#2B5FD9}"
+                TextColor="#FFFFFF"/>
+
+        <!-- Узел не ответил: причина, а не «нет данных» -->
+        <Label Grid.Row="2" Text="{Binding Problem}" IsVisible="{Binding HasProblem}"
+               FontSize="12.5" LineBreakMode="WordWrap"
+               TextColor="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}"/>
+
+        <Border Grid.Row="3" Padding="14" IsVisible="{Binding IsEmpty}" VerticalOptions="Start"
+                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#151821}"
+                Stroke="{AppThemeBinding Light=#E3E6ED, Dark=#2A2F3A}" StrokeThickness="1">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="12"/>
+            </Border.StrokeShape>
+            <Label Text="{Binding EmptyText}" FontSize="13" LineBreakMode="WordWrap"
+                   TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+        </Border>
+
+        <CollectionView Grid.Row="3" ItemsSource="{Binding Workloads}" SelectionMode="None"
+                        IsVisible="{Binding IsNotEmpty}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:WorkloadRow">
+                    <Border Margin="0,0,0,8" Padding="12"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B1F28}"
+                            Stroke="{AppThemeBinding Light=#E3E6ED, Dark=#2A2F3A}" StrokeThickness="1">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="12"/>
+                        </Border.StrokeShape>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding Title}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                                <Label Text="{Binding Subtitle}" FontSize="12"
+                                       TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+                                <Label Text="{Binding StateText}" FontSize="12.5"
+                                       TextColor="{Binding StateColor}"/>
+                            </VerticalStackLayout>
+                            <BoxView Grid.Column="1" WidthRequest="10" HeightRequest="10"
+                                     CornerRadius="5" VerticalOptions="Start" Margin="0,6,0,0"
+                                     Color="{Binding StateColor}"/>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

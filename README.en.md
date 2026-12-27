@@ -292,6 +292,7 @@ top right corner of the main window.
 |---|---|
 | `DoubleHop.App` | WPF application (`net10.0-windows`, `WinExe`). The assembly is named `DoubleHop2`, the executable is `DoubleHop2.exe` |
 | `DoubleHop.Core` | models, deployment, localization. References `PresentationFramework` but contains no WPF markup: the UI-independent layer |
+| `DoubleHop.Mobile` | Android app (MAUI, `net10.0-android`): a monitoring remote for nodes |
 | `tests/DoubleHop.Tests` | xUnit: configs, pipe graph, validator, serialization, XAML and localization scanners |
 
 `Core` never references `App` — the dependency goes one way only. The reverse is forbidden
@@ -374,11 +375,68 @@ invisible; build the solution when you touch the interface.
 The tests read application files straight from disk (the markup and localization scanners),
 so they must be run from inside the repository.
 
+### Android app
+
+`DoubleHop.Mobile` is a separate project and is deliberately **not** part of `DoubleHop.slnx`:
+the solution build and the release workflow do not install the `android` workload, and adding
+the project there would break the desktop release. Build it on its own:
+
+```sh
+dotnet build DoubleHop.Mobile/DoubleHop.Mobile.csproj -c Debug
+```
+
+It needs the `android` workload (`dotnet workload install android`), an Android SDK with the
+`android-36` platform and JDK 17. The package lands in
+`DoubleHop.Mobile/bin/Debug/net10.0-android/android-arm64/`.
+
+The debug APK is signed with the key from `%LOCALAPPDATA%\Xamarin\Mono for Android`. If that
+directory is unavailable (sandbox, another account), put the key inside the project and point
+at it explicitly:
+
+```sh
+keytool -genkeypair -keystore DoubleHop.Mobile/obj/debug.keystore -storepass android \
+  -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+  -dname "CN=Android Debug,O=Android,C=US"
+
+dotnet build DoubleHop.Mobile/DoubleHop.Mobile.csproj -c Debug \
+  -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=obj/debug.keystore \
+  -p:AndroidSigningKeyAlias=androiddebugkey \
+  -p:AndroidSigningStorePass=android -p:AndroidSigningKeyPass=android
+```
+
+Install onto a connected device or emulator:
+
+```sh
+adb install -r DoubleHop.Mobile/bin/Debug/net10.0-android/android-arm64/com.interbee80.doublehop-Signed.apk
+```
+
+The mobile app is a **monitoring remote**, not an editor: the project arrives as a file
+(“Open project” → system picker) and is read-only from then on. The graph canvas is not drawn
+on a phone.
+
+There are two screens:
+
+- **Nodes** — the list with load (CPU, RAM, HDD) refreshed on a timer.
+- **Node** — opened by tapping a row: what is deployed there and in what state. The list of
+  services and tunnels is built by the core (`Core/Monitoring/NodeDeployment.cs`) using the same
+  placement rule as the pipe: tunnel services keep their container on the side named by the
+  protocol registry, direct ones on their route node. The state (“running”, “stopped”, “not
+  deployed”) comes from `NodeProbe` in **one** SSH command together with the load: a separate
+  status poll would double the number of connections. Polling is button-driven rather than
+  timed — a node is opened for a few seconds.
+
+Passwords in a project file are protected by the provider of the platform that saved them:
+DPAPI on Windows, Keystore on Android. A project that came from a computer opens on a phone,
+but its secret does not decrypt there — the app lists such nodes and asks for the password
+again. The entered password stays in the device Keystore and the project file is not modified,
+so it still opens on the computer.
+
 ## What the tests check
 
-177 tests in 22 files: config and shell-command generation, the pipe graph and step
+257 tests: config and shell-command generation, the pipe graph and step
 dependencies, the configuration validator, project serialization, permissions and ports, the
-Telegram key source race, plus guard scanners:
+Telegram key source race, project import on a phone, the “who needs a password” rule, service
+placement per node and container-state parsing, plus guard scanners:
 
 - no Russian UI literals are left in the application markup and code;
 - `Core` contains no user-visible Russian strings (generated content and the transliteration
@@ -432,4 +490,3 @@ change to the code — simply reference the file you picked.
 
 Third-party libraries (QRCoder, SSH.NET, ZXing.Net, xUnit) are distributed under their own
 licenses — see their NuGet packages.
-
