@@ -27,6 +27,21 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<!--
+			Сборка Release в MAUI по умолчанию включает обрезку (SdkOnly), а проект читает
+			файл проекта через System.Text.Json — целиком на рефлексии, без SourceGen-контекста.
+			Обрезчик не видит, что типы моделей нужны сериализатору: конструкторы и свойства
+			уходят, и чтение проекта падает уже на телефоне («проект не читается»), хотя
+			Debug и все тесты зелёные.
+
+			Поэтому модели ядра выводятся из обрезки явно. Это не отключение обрезки целиком:
+			MAUI и его собственный код продолжают обрезаться, размер APK остаётся разумным.
+			Когда у ядра появится JsonSerializerContext, эту строку можно будет убрать.
+		-->
+		<TrimmerRootAssembly Include="DoubleHop.Core" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F1116" />
 

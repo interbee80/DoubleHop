@@ -47,6 +47,13 @@ public sealed record NodeMeasure(VpsViewModels Node, NodeResources? Resources, s
 /// Токен передаётся внутрь замера: <see cref="StopAsync"/> не должен ждать до 25 с на узел,
 /// когда пользователь уже ушёл с экрана.
 /// </para>
+/// <para>
+/// <b>Опрос замирает вместе с приложением.</b> Android замораживает процесс не мгновенно:
+/// между сворачиванием и Doze проходит время, и всё оно тратится на SSH-подключения, которых
+/// пользователь не видит. Поэтому вызывающий может приостановить цикл
+/// (<see cref="PauseAsync"/>) на время фона — это не остановка: расписание и подписки
+/// сохраняются, возобновление не пересоздаёт цикл и не сбрасывает таймер интервала.
+/// </para>
 /// </remarks>
 public sealed class NodeMonitor : IAsyncDisposable
 {
@@ -61,6 +68,16 @@ public sealed class NodeMonitor : IAsyncDisposable
     private CancellationTokenSource? _cancellation;
     private Task? _loop;
 
+    /// <summary>
+    /// Сигнал «можно работать»: пока снят, цикл ждёт, а не опрашивает.
+    /// </summary>
+    /// <remarks>
+    /// Сам затвор живёт в ядре (<see cref="PauseGate"/>): только так его поведение
+    /// проверяется тестами — мобильный проект собирается под Android, и тестовый проект
+    /// на него сослаться не может.
+    /// </remarks>
+    private readonly PauseGate _gate = new();
+
     public NodeMonitor()
         : this(new ResourcePoller(
             new SshSessions(new SshSessionsOptions(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(15)))))
@@ -71,6 +88,9 @@ public sealed class NodeMonitor : IAsyncDisposable
 
     /// <summary>Идёт ли опрос прямо сейчас.</summary>
     public bool IsRunning => _loop is { IsCompleted: false };
+
+    /// <summary>Цикл приостановлен: приложение свёрнуто.</summary>
+    public bool IsPaused => _gate.IsPaused;
 
     /// <summary>
     /// Запускает цикл: первый замер сразу, дальше — по интервалу.
@@ -95,6 +115,28 @@ public sealed class NodeMonitor : IAsyncDisposable
             cancellation.Token);
     }
 
+    /// <summary>
+    /// Приостанавливает опрос: приложение ушло в фон.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Ждёт, пока текущий круг договорит: незавершённый замер уже открыл SSH-соединение,
+    /// и оборвать его посреди команды значит оставить на узле полуоткрытый канал. Ожидание
+    /// ограничено таймаутами сессии и происходит в фоне — пользователь ничего не ждёт.
+    /// </para>
+    /// <para>
+    /// Повторный вызов безопасен: Android может прислать сворачивание дважды.
+    /// </para>
+    /// </remarks>
+    public async Task PauseAsync() => await _gate.PauseAsync().ConfigureAwait(false);
+
+    /// <summary>Возобновляет опрос: приложение вернулось на экран.</summary>
+    /// <remarks>
+    /// Сразу поднимает цикл, не дожидаясь остатка интервала: пользователь ждёт свежих данных,
+    /// а не «через двадцать секунд после возврата».
+    /// </remarks>
+    public void Resume() => _gate.Resume();
+
     /// <summary>Останавливает опрос и ждёт, пока текущий круг прервётся.</summary>
     /// <remarks>
     /// Ждать приходится, но недолго: токен проверяется и перед каждым подключением, поэтому
@@ -109,6 +151,10 @@ public sealed class NodeMonitor : IAsyncDisposable
 
             cancellation.Dispose();
         }
+
+        // Свёрнутый цикл стоит на затворе: без отпускания он не увидел бы отмену
+        // и StopAsync ждал бы вечно.
+        _gate.ForceOpen();
 
         if (_loop is { } loop)
         {
@@ -148,7 +194,21 @@ public sealed class NodeMonitor : IAsyncDisposable
         {
             do
             {
-                await ProbeOnceAsync(nodes, publish, token).ConfigureAwait(false);
+                // Пока приложение свёрнуто, здесь стоим: ни замера, ни тика таймера.
+                await _gate.WaitAsync(token).ConfigureAwait(false);
+
+                if (!_gate.TryEnter())
+                    continue;
+
+                try
+                {
+                    await ProbeOnceAsync(nodes, publish, token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    // Работа закончена: пауза, ждущая её, теперь может закрыть затвор.
+                    _gate.Exit();
+                }
             }
             while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false));
         }

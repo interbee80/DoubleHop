@@ -410,11 +410,22 @@ Install onto a connected device or emulator:
 adb install -r DoubleHop.Mobile/bin/Debug/net10.0-android/android-arm64/com.interbee80.doublehop-Signed.apk
 ```
 
+A ready APK is also built in CI by the separate `android` job (`.github/workflows/release.yml`)
+and lands in the run artifacts as `android-apk` — no local SDK needed. The job does not block the
+desktop release: an Android build failure does not hold back the WPF archives.
+
+**About trimming in Release.** MAUI enables trimming in the Release configuration, while the
+project file is read through `System.Text.Json` entirely via reflection. The trimmer cannot see
+that the model types are needed by the serializer and would cut them without an explicit hint —
+project loading would fail on the phone while all tests stay green. That is why `DoubleHop.Core`
+is excluded from trimming (`TrimmerRootAssembly` in `csproj`). Once the core gains a
+`JsonSerializerContext`, this can go away.
+
 The mobile app is a **monitoring remote**, not an editor: the project arrives as a file
 (“Open project” → system picker) and is read-only from then on. The graph canvas is not drawn
 on a phone.
 
-There are two screens:
+There are three screens:
 
 - **Nodes** — the list with load (CPU, RAM, HDD) refreshed on a timer.
 - **Node** — opened by tapping a row: what is deployed there and in what state. The list of
@@ -424,6 +435,11 @@ There are two screens:
   deployed”) comes from `NodeProbe` in **one** SSH command together with the load: a separate
   status poll would double the number of connections. Polling is button-driven rather than
   timed — a node is opened for a few seconds.
+- **Service** — opened by tapping a service on the node screen: route, address with port,
+  protocol settings and ready-to-use connections. All content is assembled by the core
+  (`Core/Models/ServiceCard.cs`): links come from the same `ShareFactory` as in the desktop app,
+  warnings from the protocol validator, and fields such as the interface or domain are described
+  by the protocol itself through the registry. A link or config is copied with one button.
 
 Passwords in a project file are protected by the provider of the platform that saved them:
 DPAPI on Windows, Keystore on Android. A project that came from a computer opens on a phone,

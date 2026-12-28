@@ -44,6 +44,10 @@ public static class MauiProgram
 
 		ApplyUiCulture();
 
+		// Состояние приложения: опрос замирает, когда оно свёрнуто. Подписку на события
+		// окна делает App — окно создаётся там, а не в контейнере.
+		builder.Services.AddSingleton<AppLifecycle>();
+
 		// Проект живёт в одном месте: оба экрана (список узлов и узел) спрашивают его отсюда.
 		builder.Services.AddSingleton(store);
 		builder.Services.AddSingleton<ProjectSession>();
@@ -61,9 +65,17 @@ public static class MauiProgram
 		builder.Services.AddTransient<NodeViewModel>();
 		builder.Services.AddTransient<NodePage>();
 
+		// Карточка сервиса: свой сервис на переход, проект общий.
+		builder.Services.AddTransient<ServiceViewModel>();
+		builder.Services.AddTransient<ServicePage>();
+
 		// Как создать экран узла, знает контейнер: список не лезет за ним через Handler.MauiContext.
 		builder.Services.AddSingleton<NodePageFactory>(provider =>
 			() => provider.GetRequiredService<NodePage>());
+
+		// То же для карточки сервиса: её открывает экран узла.
+		builder.Services.AddSingleton<ServicePageFactory>(provider =>
+			() => provider.GetRequiredService<ServicePage>());
 
 #if DEBUG
 		builder.Logging.AddDebug();

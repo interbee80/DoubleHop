@@ -123,6 +123,22 @@ public sealed record ServiceKind
     /// <summary>Варианты шаринга подключения; пустой список — делиться нечем.</summary>
     public Func<AbstractServiceViewModels, IReadOnlyList<IShare>> CreateShares { get; init; } = _ => [];
 
+    /// <summary>
+    /// Поля протокола для карточки сервиса: пары «подпись — значение».
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Карточка показывает настройки, по которым человек узнаёт свой сервис: интерфейс
+    /// AmneziaWG, домен веб-прокси, SNI у VLESS. Знание о них принадлежит протоколу, поэтому
+    /// описывает их он сам, а карточка лишь раскладывает готовые строки.
+    /// </para>
+    /// <para>
+    /// Без этого пришлось бы ветвиться по типам сервисов в слое представления — ровно то,
+    /// от чего реестр и избавился. Отсутствие функции означает «у протокола нет своих полей».
+    /// </para>
+    /// </remarks>
+    public Func<AbstractServiceViewModels, IReadOnlyList<Models.ServiceDetail>>? Describe { get; init; }
+
     /// <summary>Сервис этого протокола, приведённый к своему типу.</summary>
     /// <exception cref="InvalidOperationException">Сервис другого протокола.</exception>
     public T Service<T>(AbstractServiceViewModels service) where T : AbstractServiceViewModels =>

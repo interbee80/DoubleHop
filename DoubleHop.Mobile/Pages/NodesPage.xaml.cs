@@ -2,7 +2,6 @@ using DoubleHop.Core.Localization;
 using DoubleHop.Mobile.ViewModels;
 
 namespace DoubleHop.Mobile.Pages;
-
 /// <summary>
 /// Экран узлов: открывает проект при появлении и останавливает опрос при уходе с экрана.
 /// </summary>

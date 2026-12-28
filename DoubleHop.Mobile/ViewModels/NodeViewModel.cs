@@ -159,6 +159,19 @@ public sealed class NodeViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Показывает причину сбоя, случившегося в обработчике страницы.
+    /// </summary>
+    /// <remarks>
+    /// Обработчики — <c>async void</c>, откуда исключение возвращать некуда. Вместо падения
+    /// процесса причина появляется на экране: пользователь хотя бы видит, что произошло.
+    /// </remarks>
+    public void Report(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        Problem = exception.Message;
+    }
+
     /// <summary>Переносит снимок в строки и в подписи экрана.</summary>
     private void Apply(NodeSnapshot snapshot, VpsViewModels node)
     {
@@ -271,6 +284,12 @@ public sealed class WorkloadRow : ObservableObject
 
     /// <summary>Сервис выключен в проекте: контейнера быть не должно, и это не поломка.</summary>
     public bool IsDisabled => !Workload.IsEnabled;
+
+    /// <summary>Можно открыть карточку: у туннеля карточки сервиса нет.</summary>
+    public bool HasCard => Workload.ServiceId is not null;
+
+    /// <summary>Идентификатор сервиса для карточки; <c>null</c> у туннеля.</summary>
+    public Guid? ServiceId => Workload.ServiceId;
 
     /// <summary>Применяет состояние контейнера и обновляет привязки строки.</summary>
     public void Apply(ContainerReport report)

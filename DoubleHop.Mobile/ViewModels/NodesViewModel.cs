@@ -39,23 +39,36 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
     private readonly NodeMonitor _monitor;
     private readonly ProjectSession _session;
     private readonly ProjectImporter _importer;
+    private readonly AppLifecycle _lifecycle;
 
     private string _status = "";
     private string _notice = "";
     private bool _busy;
 
+    /// <summary>Экран списка сейчас на виду: с него уходит и на него же возвращается опрос.</summary>
+    private bool _visible;
+
     /// <param name="session">Открытый проект: из него берутся узлы.</param>
     /// <param name="monitor">Опрос узлов; приходит из DI, чтобы база замеров была одна на приложение.</param>
     /// <param name="importer">Выбор файла проекта; тоже из DI.</param>
-    public NodesViewModel(ProjectSession session, NodeMonitor monitor, ProjectImporter importer)
+    /// <param name="lifecycle">Состояние приложения: опрос замирает, когда оно свёрнуто.</param>
+    public NodesViewModel(
+        ProjectSession session,
+        NodeMonitor monitor,
+        ProjectImporter importer,
+        AppLifecycle lifecycle)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(monitor);
         ArgumentNullException.ThrowIfNull(importer);
+        ArgumentNullException.ThrowIfNull(lifecycle);
 
         _session = session;
         _monitor = monitor;
         _importer = importer;
+        _lifecycle = lifecycle;
+
+        _lifecycle.ForegroundChanged += OnForegroundChanged;
 
         Title = Localizer.T("Mobile.Nodes.Title");
         EmptyText = Localizer.T("Mobile.Nodes.Empty");
@@ -137,18 +150,47 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
     /// </remarks>
     public async Task OpenAsync()
     {
+        _visible = true;
         Notice = "";
 
         await LoadProjectAsync().ConfigureAwait(false);
 
         _monitor.Start(() => Nodes.Select(row => row.Node).ToArray(), PublishAsync);
+
+        // Приложение могло вернуться на экран, не присылая события окна (типичный путь
+        // «свернули и вернулись»): опрос должен идти, пока экран виден.
+        _monitor.Resume();
     }
 
     /// <summary>Останавливает опрос — экран закрыли или приложение свернули.</summary>
     public async Task StopAsync()
     {
+        _visible = false;
+
         await _monitor.StopAsync().ConfigureAwait(false);
         await RefreshStatusAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Свёрнуто ли приложение: пришёл переход в фон и возврата ещё не было.
+    /// </summary>
+    /// <remarks>
+    /// Обработчик приходит из потока Android, поэтому работа с опросом уводится с него:
+    /// <see cref="NodeMonitor.PauseAsync"/> ждёт текущий круг, и делать это на потоке
+    /// системы незачем.
+    /// </remarks>
+    private void OnForegroundChanged(bool foreground)
+    {
+        if (foreground)
+        {
+            // Экран узла сверху — опрос списка всё равно должен ждать своего появления.
+            if (_visible)
+                _monitor.Resume();
+
+            return;
+        }
+
+        _ = Task.Run(() => _monitor.PauseAsync());
     }
 
     /// <summary>

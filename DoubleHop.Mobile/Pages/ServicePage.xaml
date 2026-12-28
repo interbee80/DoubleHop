@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:DoubleHop.Mobile.ViewModels"
+             x:Class="DoubleHop.Mobile.Pages.ServicePage"
+             x:DataType="vm:ServiceViewModel"
+             Title="{Binding Title}"
+             BackgroundColor="{AppThemeBinding Light=#F4F5F8, Dark=#0F1116}">
+
+    <!-- Карточка сервиса: маршрут, адрес с портом, настройки и готовые ссылки.
+         Всё содержимое приходит из ядра (ServiceCard): экран не знает протоколов. -->
+    <ScrollView>
+        <VerticalStackLayout Padding="14" Spacing="10">
+
+            <VerticalStackLayout Spacing="2">
+                <Label Text="{Binding Title}" FontSize="22" FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                <Label Text="{Binding Subtitle}" FontSize="12"
+                       TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+            </VerticalStackLayout>
+
+            <!-- Маршрут и точка подключения -->
+            <Border Padding="12"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B1F28}"
+                    Stroke="{AppThemeBinding Light=#E3E6ED, Dark=#2A2F3A}" StrokeThickness="1">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="12"/>
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding RouteLabel}" FontSize="11"
+                           TextColor="{AppThemeBinding Light=#8A93A6, Dark=#6E7688}"/>
+                    <Label Text="{Binding RouteText}" FontSize="14"
+                           TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+
+                    <Label Text="{Binding AddressText}" FontSize="15" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#2B5FD9, Dark=#4F8CFF}"/>
+                    <HorizontalStackLayout Spacing="6">
+                        <Label Text="{Binding PortLabel}" FontSize="11"
+                               TextColor="{AppThemeBinding Light=#8A93A6, Dark=#6E7688}"/>
+                        <Label Text="{Binding PortText}" FontSize="13"
+                               TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Предупреждения: то же, что скажет прогон развёртывания -->
+            <Border Padding="12" IsVisible="{Binding HasWarnings}"
+                    BackgroundColor="{AppThemeBinding Light=#FFF6E5, Dark=#2A2416}"
+                    Stroke="{AppThemeBinding Light=#E8C989, Dark=#5A4A22}" StrokeThickness="1">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="12"/>
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="{Binding WarningsText}" FontSize="11" FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#7A6320, Dark=#C9AE6A}"/>
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Warnings}" Spacing="3">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Label Text="{Binding .}" FontSize="12.5" LineBreakMode="WordWrap"
+                                       TextColor="{AppThemeBinding Light=#7A6320, Dark=#C9AE6A}"/>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Подключения: ссылка или конфиг клиента, копируется одной кнопкой -->
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding HasConnections}">
+                <CollectionView ItemsSource="{Binding Connections}" SelectionMode="None"
+                                HeightRequest="220">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ConnectionRow">
+                            <Border Margin="0,0,0,8" Padding="12"
+                                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1B1F28}"
+                                    Stroke="{AppThemeBinding Light=#E3E6ED, Dark=#2A2F3A}" StrokeThickness="1">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="12"/>
+                                </Border.StrokeShape>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="3">
+                                        <Label Text="{Binding Title}" FontSize="13" FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                                        <Label Text="{Binding Preview}" FontSize="11.5"
+                                               LineBreakMode="TailTruncation" MaxLines="3"
+                                               TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1" Text="{Binding CopyText}"
+                                            FontSize="12" WidthRequest="88" HeightRequest="40"
+                                            Clicked="OnCopyClicked"
+                                            CommandParameter="{Binding .}"
+                                            BackgroundColor="{AppThemeBinding Light=#2B5FD9, Dark=#2B5FD9}"
+                                            TextColor="#FFFFFF"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+
+            <!-- Настройки протокола -->
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Details}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ServiceDetailRow">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Label Grid.Column="0" Text="{Binding Label}" FontSize="12"
+                                   TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
+                            <Label Grid.Column="1" Text="{Binding Value}" FontSize="12"
+                                   LineBreakMode="TailTruncation"
+                                   TextColor="{AppThemeBinding Light=#151821, Dark=#E6EAF2}"/>
+                        </Grid>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Label Text="{Binding Notice}" IsVisible="{Binding HasNotice}"
+                   FontSize="12.5" LineBreakMode="WordWrap"
+                   TextColor="{AppThemeBinding Light=#2E9E5B, Dark=#5ED08A}"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

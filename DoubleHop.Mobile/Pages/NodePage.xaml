@@ -42,8 +42,8 @@
                    TextColor="{AppThemeBinding Light=#5A6272, Dark=#8A93A6}"/>
         </Border>
 
-        <CollectionView Grid.Row="3" ItemsSource="{Binding Workloads}" SelectionMode="None"
-                        IsVisible="{Binding IsNotEmpty}">
+        <CollectionView Grid.Row="3" ItemsSource="{Binding Workloads}" SelectionMode="Single"
+                        IsVisible="{Binding IsNotEmpty}" SelectionChanged="OnWorkloadSelected">
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:WorkloadRow">
                     <Border Margin="0,0,0,8" Padding="12"

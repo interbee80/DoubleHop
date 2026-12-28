@@ -21,13 +21,19 @@ namespace DoubleHop.Core.Monitoring;
 /// тогда порт открыт на A, а контейнер здесь.
 /// </param>
 /// <param name="IsEnabled">Сервис включён в проекте (галочка <c>On</c>).</param>
+/// <param name="ServiceId">
+/// Идентификатор сервиса в проекте; <c>null</c> у туннеля. По нему открывается карточка
+/// сервиса: имя контейнера для этого не годится — оно не уникально в теории и меняется
+/// вместе с заголовком.
+/// </param>
 public sealed record NodeWorkload(
     string Title,
     string Container,
     ProtocolType Protocol,
     ushort EntryPort,
     bool InTunnel,
-    bool IsEnabled)
+    bool IsEnabled,
+    Guid? ServiceId = null)
 {
     /// <summary>
     /// Контейнер должен существовать: выключенный сервис в проекте есть, но его не разворачивают.
@@ -110,7 +116,8 @@ public static class NodeDeployment
                 Protocol: service.Protocol,
                 EntryPort: service.EntryPort,
                 InTunnel: service.IsTunnel,
-                IsEnabled: service.On && TunnelEnabled(service)));
+                IsEnabled: service.On && TunnelEnabled(service),
+                ServiceId: service.Id));
         }
 
         return workloads;

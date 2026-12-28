@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using DoubleHop.Core.Deployment.Awg;
 using DoubleHop.Core.Deployment.Mtproto;
@@ -80,6 +81,18 @@ public static class ServiceKinds
         ClientSubnetText = AwgSubnetText,
         ClientSubnet = AwgSubnet,
         CreateShares = service => ShareFactory.ForAwg((AmneziaAwgServiceViewModels)service),
+        Describe = service =>
+        {
+            var awg = (AmneziaAwgServiceViewModels)service;
+
+            return
+            [
+                Detail("Model.Amnezia.Interface.Title", awg.AmneziaConfig.Interface),
+                Detail("Model.Peer.Address.Title", awg.Peer.Address),
+                Detail("Model.Service.ClientSubnet.Title", AwgSubnetText(awg) ?? ""),
+                Detail("Model.Service.PeersCount.Title", awg.Peers.Count.ToString(CultureInfo.CurrentCulture)),
+            ];
+        },
     };
 
     /// <summary>Telegram WebProxy: tproxy с доменом и сертификатом, оба файла ключей нужны.</summary>
@@ -104,6 +117,7 @@ public static class ServiceKinds
             DependsOn = context.Dependencies.ToArray(),
         },
         CreateShares = service => ShareFactory.ForTelegramProxy((TgWebProxyServiceViewModels)service),
+        Describe = service => [Detail("Model.WebProxy.Hostname.Title", ((TgWebProxyServiceViewModels)service).Hostname)],
     };
 
     /// <summary>MTProto: тот же mtproto-proxy без домена и Caddy, ключи Telegram тоже нужны.</summary>
@@ -129,6 +143,16 @@ public static class ServiceKinds
         },
         CreateShares = service => ShareFactory.ForLink(
             Localizer.T("Share.Link.Telegram"), ((MtProtoServiceViewModels)service).PublicLink),
+        Describe = service =>
+        {
+            var mtproto = (MtProtoServiceViewModels)service;
+
+            return
+            [
+                Detail("Model.MtProto.FakeTls.Title", Localizer.T(mtproto.FakeTls ? "Common.Yes" : "Common.No")),
+                Detail("Model.MtProto.FakeTlsDomain.Title", mtproto.FakeTlsDomain),
+            ];
+        },
     };
 
     /// <summary>SOCKS5: 3proxy с логином и паролем, ключи не нужны.</summary>
@@ -173,7 +197,22 @@ public static class ServiceKinds
         },
         CreateShares = service => ShareFactory.ForLink(
             Localizer.T("Share.Link.Vless"), ((VlessProxyServiceViewModels)service).PublicLink),
+        Describe = service =>
+        {
+            var vless = (VlessProxyServiceViewModels)service;
+
+            return
+            [
+                Detail("Model.Vless.Dest.Title", vless.Dest),
+                Detail("Model.Vless.ServerNames.Title", vless.ServerNames),
+                Detail("Model.Vless.Fingerprint.Title", vless.Fingerprint),
+            ];
+        },
     };
+
+    /// <summary>Строка карточки сервиса: подпись переводится, значение подрезается.</summary>
+    private static Models.ServiceDetail Detail(string labelKey, string? value) =>
+        new(Localizer.T(labelKey), value?.Trim() ?? "");
 
     /// <summary>Адрес клиентской подсети AWG-сервиса так, как он записан в модели.</summary>
     private static string? AwgSubnetText(AbstractServiceViewModels service) =>

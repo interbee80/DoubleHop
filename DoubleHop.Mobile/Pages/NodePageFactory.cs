@@ -17,3 +17,12 @@ namespace DoubleHop.Mobile.Pages;
 /// </para>
 /// </remarks>
 public delegate NodePage NodePageFactory();
+
+/// <summary>
+/// Создаёт карточку сервиса для перехода с экрана узла.
+/// </summary>
+/// <remarks>
+/// Отдельная фабрика, а не общий контейнер: та же причина, что и у <see cref="NodePageFactory"/> —
+/// экран создаётся на каждый переход и не должен искать зависимости в платформенных объектах.
+/// </remarks>
+public delegate ServicePage ServicePageFactory();

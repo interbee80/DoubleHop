@@ -67,6 +67,71 @@ jobs:
       - name: Тесты
         run: dotnet test tests/DoubleHop.Tests --no-build -c Release
 
+  # Android-приложение: собирается отдельным джобом, а не в составе решения.
+  # Причины две: (1) DoubleHop.Mobile намеренно не входит в DoubleHop.slnx, потому что
+  # джоб test не ставит workload android, и обычная сборка решения на чистом раннере
+  # упала бы; (2) APK нужен как артефакт сам по себе — его ставят на телефон руками.
+  #
+  # Джоб не блокирует релиз настольной версии: падение сборки Android не должно
+  # задерживать публикацию WPF-архивов, поэтому он не входит в needs джоба publish.
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            DoubleHop.Mobile/DoubleHop.Mobile.csproj
+            DoubleHop.Core/DoubleHop.Core.csproj
+
+      # Workload android ставится именно в раннере: без него проект не собирается вовсе.
+      # Это самая долгая часть джоба, поэтому она идёт до restore.
+      - name: Workload android
+        run: dotnet workload install android
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Ключ отладочной сборки генерируется на месте: в репозиторий он не попадает
+      # (obj/ в .gitignore), а без него подпись не создаётся. Идёт до сборки.
+      - name: Отладочный ключ
+        run: |
+          mkdir -p DoubleHop.Mobile/obj
+          keytool -genkeypair -v \
+            -keystore DoubleHop.Mobile/obj/debug.keystore \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Сборка APK
+        run: >
+          dotnet build DoubleHop.Mobile/DoubleHop.Mobile.csproj
+          -c Release
+          -f net10.0-android
+          -p:AndroidPackageFormat=apk
+          -p:RuntimeIdentifier=android-arm64
+          -p:AndroidKeyStore=true
+          -p:AndroidSigningKeyStore=obj/debug.keystore
+          -p:AndroidSigningKeyAlias=androiddebugkey
+          -p:AndroidSigningStorePass=android
+          -p:AndroidSigningKeyPass=android
+
+      - name: Артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: DoubleHop.Mobile/bin/Release/net10.0-android/**/*.apk
+          if-no-files-found: error
+
   publish:
     name: Публикация и релиз
     needs: test

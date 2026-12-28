@@ -59,6 +59,15 @@ public sealed class MobileBindingsTests
     }
 
     [Fact]
+    [Trait("Purpose", "Каждая привязка карточки сервиса существует в ServiceViewModel или её строках")]
+    public void ServicePageBindingsExist()
+    {
+        var problems = Verify("Pages/ServicePage.xaml", "ViewModels/ServiceViewModel.cs");
+
+        Check.NoProblems(problems, "привязки карточки сервиса");
+    }
+
+    [Fact]
     [Trait("Purpose", "Сканер не путает метод со свойством: привязка к методу считается ошибкой")]
     public void MethodIsNotAProperty()
     {
