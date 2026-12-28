@@ -38,6 +38,24 @@ public sealed class ProjectSession
     public string Problem { get; private set; } = "";
 
     /// <summary>
+    /// Почему настройки приложения не записались при последнем запоминании проекта;
+    /// пусто — история сохранена.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Отдельно от <see cref="Problem"/>: проект при этом прочитан и показан, не записался
+    /// только <c>settings.json</c>. Общий текст здесь снова сказал бы «проект не открылся»
+    /// и отправил бы чинить не тот файл.
+    /// </para>
+    /// <para>
+    /// Перечитывание проекта (<see cref="Refresh"/>) это предупреждение не трогает: оно про
+    /// запись истории, а не про чтение файла, и пропадать при первом же обновлении экрана
+    /// не должно. Сбрасывает его только успешная запись.
+    /// </para>
+    /// </remarks>
+    public string WorkspaceProblem { get; private set; } = "";
+
+    /// <summary>
     /// Перечитывает последний проект с диска.
     /// </summary>
     /// <remarks>
@@ -68,9 +86,17 @@ public sealed class ProjectSession
     public VpsViewModels? Find(Guid id) => Project?.Vps.FirstOrDefault(node => node.Id == id);
 
     /// <summary>Запоминает путь как открытый и перечитывает проект.</summary>
+    /// <remarks>
+    /// Запись истории не бросает: проект уже скопирован и прочитан, и отказ записи
+    /// <c>settings.json</c> не должен превращать успешный импорт в «не удалось открыть».
+    /// Причина остаётся в <see cref="WorkspaceProblem"/>, а проект открывается как обычно.
+    /// </remarks>
     public void Remember(string path, string? name)
     {
-        Store.Remember(path, name);
+        WorkspaceProblem = Store.TryRemember(path, name);
+
+        // Предупреждение выше — про запись истории; Refresh прочитает проект и заполнит
+        // Problem, если не прочитается сам файл проекта.
         Refresh();
     }
 

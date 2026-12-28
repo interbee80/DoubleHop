@@ -262,6 +262,12 @@ again.
 **Where settings live.** The application installs nothing system-wide: the language choice and
 the project history are kept in `%APPDATA%\TunnelConstructor\settings.json`.
 
+If the application reports that the settings could not be saved, the project file itself is fine:
+what needs fixing is `settings.json`. Check whether it (or its folder) has the read-only attribute
+(`attrib "%APPDATA%\TunnelConstructor\settings.json"`), the permissions on the file, and whether
+Windows Defender Controlled folder access blocks the write. After that the app will record the
+project history again.
+
 Prefer to build it yourself — see "Build, run, tests" in part 2.
 
 ## Support the project

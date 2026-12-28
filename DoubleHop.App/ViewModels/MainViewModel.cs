@@ -158,7 +158,23 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     #region Файлы проекта
 
+    /// <summary>
+    /// Почему последняя загрузка или сохранение не попали в историю; пусто — настройки записаны.
+    /// </summary>
+    /// <remarks>
+    /// Отдельно от <see cref="StatusText"/>: окно показывает эту причину диалогом сразу после
+    /// операции, а строку состояния перезаписывают следующие действия. Сам файл проекта при этом
+    /// в порядке — <see cref="WorkspaceStore.TryRemember"/> не бросает.
+    /// </remarks>
+    public string WorkspaceProblem { get; private set; } = "";
+
     /// <summary>Загружает проект из файла (формат текущей схемы).</summary>
+    /// <remarks>
+    /// Успешная загрузка — это прочитанный файл проекта. Неудачная запись истории идёт отдельно:
+    /// проект остаётся открытым, а причина и путь <c>settings.json</c> уходят в
+    /// <see cref="WorkspaceProblem"/>. Иначе отказ записи настроек выглядел бы как «не удалось
+    /// загрузить проект», и человек искал бы поломку не в том файле.
+    /// </remarks>
     public bool LoadProject(string path)
     {
         try
@@ -166,39 +182,52 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ProjectViewModel = ProjectFile.Load(path);
             CurrentProjectPath = path;
             SelectedProtocol = ProjectViewModel.AllNodes.FirstOrDefault();
-
-            _store.Remember(path, ProjectViewModel.Name);
-            RefreshRecent();
-
-            StatusText = Localizer.F("Main.Status.Loaded", ("file", Path.GetFileName(path)));
-            return true;
         }
         catch (Exception ex)
         {
             StatusText = Localizer.F("Main.Status.LoadError", ("message", ex.Message));
             return false;
         }
+
+        WorkspaceProblem = _store.TryRemember(path, ProjectViewModel.Name);
+        RefreshRecent();
+
+        StatusText = WorkspaceProblem.Length == 0
+            ? Localizer.F("Main.Status.Loaded", ("file", Path.GetFileName(path)))
+            : Localizer.F("Main.Status.LoadedNoSettings",
+                ("file", Path.GetFileName(path)), ("message", WorkspaceProblem));
+
+        return true;
     }
 
     /// <summary>Сохраняет текущий проект в файл (формат текущей схемы).</summary>
+    /// <remarks>
+    /// Как и при загрузке: файл проекта записан — значит, сохранение удалось. Неудача записи
+    /// истории возвращает <c>true</c> и называет причину в <see cref="WorkspaceProblem"/>,
+    /// не выдавая её за ошибку сохранения самого проекта.
+    /// </remarks>
     public bool SaveProject(string path)
     {
         try
         {
             ProjectFile.Save(ProjectViewModel, path);
-
             CurrentProjectPath = path;
-            _store.Remember(path, ProjectViewModel.Name);
-            RefreshRecent();
-
-            StatusText = Localizer.F("Main.Status.Saved", ("file", Path.GetFileName(path)));
-            return true;
         }
         catch (Exception ex)
         {
             StatusText = Localizer.F("Main.Status.SaveError", ("message", ex.Message));
             return false;
         }
+
+        WorkspaceProblem = _store.TryRemember(path, ProjectViewModel.Name);
+        RefreshRecent();
+
+        StatusText = WorkspaceProblem.Length == 0
+            ? Localizer.F("Main.Status.Saved", ("file", Path.GetFileName(path)))
+            : Localizer.F("Main.Status.SavedNoSettings",
+                ("file", Path.GetFileName(path)), ("message", WorkspaceProblem));
+
+        return true;
     }
 
     /// <summary>Сохраняет в текущий файл; false — файла ещё нет (нужен диалог «Сохранить как»).</summary>

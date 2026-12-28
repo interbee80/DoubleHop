@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DoubleHop.Core.Localization;
 
 namespace DoubleHop.Core.Storage;
 
@@ -111,11 +112,68 @@ public sealed class WorkspaceStore
         return Settings;
     }
 
-    /// <summary>Сохраняет состояние на диск (каталог создаётся при необходимости).</summary>
+    /// <summary>
+    /// Сохраняет состояние на диск (каталог создаётся при необходимости).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Неудача заворачивается в <see cref="WorkspaceStorageException"/> с путём файла:
+    /// «отказано в доступе» само по себе не говорит, какой файл не пишется, а человек
+    /// ищет поломку в файле проекта, хотя дело в настройках рядом с ним.
+    /// </para>
+    /// <para>
+    /// Исходное исключение остаётся внутри: по нему видно, это запрет доступа, занятость
+    /// файла другим процессом или нет места на диске, — и подсказка человеку разная.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="WorkspaceStorageException">Файл настроек не удалось записать.</exception>
     public void Save()
     {
-        System.IO.Directory.CreateDirectory(Directory);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, Options));
+        try
+        {
+            System.IO.Directory.CreateDirectory(Directory);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(Settings, Options));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"{exception.GetType().Name}: {exception.Message}");
+            Console.WriteLine($"HResult: 0x{exception.HResult:X8}");
+            
+            
+            throw new WorkspaceStorageException(
+                SettingsPath,
+                Localizer.F("Error.Workspace.SaveFailed",
+                    ("path", SettingsPath), ("message", exception.Message)),
+                exception);
+        }
+    }
+
+    /// <summary>
+    /// Запоминает проект, но не бросает, если файл настроек не записался.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Нужна там, где запись истории — лишь сопутствующее действие после успешной работы
+    /// с самим проектом: проект уже открыт или сохранён, и сообщать «не удалось загрузить
+    /// проект» из-за недоступного <c>settings.json</c> — значит отправить человека чинить
+    /// не тот файл.
+    /// </para>
+    /// <para>
+    /// Возвращает текст причины с путём файла настроек — вызывающий сам решает, где его
+    /// показать; пустая строка означает, что состояние записано.
+    /// </para>
+    /// </remarks>
+    public string TryRemember(string projectPath, string? name = null)
+    {
+        try
+        {
+            Remember(projectPath, name);
+            return "";
+        }
+        catch (WorkspaceStorageException exception)
+        {
+            return exception.Message;
+        }
     }
 
     /// <summary>Запоминает рабочий элемент как последний и добавляет его в начало истории.</summary>

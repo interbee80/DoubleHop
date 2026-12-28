@@ -280,6 +280,11 @@ public sealed class NodesViewModel : ObservableObject, IAsyncDisposable
         if (!string.IsNullOrEmpty(_session.Problem))
             Notice = _session.Problem;
 
+        // Проект прочитан, но история не записалась (settings.json недоступен): это не ошибка
+        // открытия — узлы уже на месте, — но и молчать нельзя: история перестала бы пополняться.
+        if (string.IsNullOrEmpty(_session.Problem) && !string.IsNullOrEmpty(_session.WorkspaceProblem))
+            Notice = _session.WorkspaceProblem;
+
         var project = _session.Project;
 
         var rows = new List<NodeRow>();

@@ -57,6 +57,18 @@ public partial class MainWindow : Window
 
         Localizer.LanguageChanged += OnLanguageChanged;
         RefreshLanguageButton();
+
+        // Проект, открытый при старте, мог не сохранить историю: LoadProject в конструкторе
+        // модели диалог показать не может, поэтому говорим об этом, когда окно уже на экране.
+        // Один раз: Loaded приходит и повторно (например, после скрытия и показа окна),
+        // а одно и то же предупреждение дважды — шум.
+        void OnLoadedForWorkspace(object sender, RoutedEventArgs e)
+        {
+            Loaded -= OnLoadedForWorkspace;
+            ShowWorkspaceWarning();
+        }
+
+        Loaded += OnLoadedForWorkspace;
     }
 
     private MainViewModel ViewModel => (MainViewModel)DataContext;
@@ -84,7 +96,12 @@ public partial class MainWindow : Window
             return;
 
         if (!ViewModel.SaveProject(path))
+        {
             ShowError(Localizer.T("Dialog.Project.SaveFailed"), ViewModel.StatusText);
+            return;
+        }
+
+        ShowWorkspaceWarning();
     }
 
     private void OpenProject()
@@ -104,7 +121,26 @@ public partial class MainWindow : Window
     private void LoadProject(string path)
     {
         if (!ViewModel.LoadProject(path))
+        {
             ShowError(Localizer.T("Dialog.Project.LoadFailed"), ViewModel.StatusText);
+            return;
+        }
+
+        ShowWorkspaceWarning();
+    }
+
+    /// <summary>
+    /// Показывает, что проект в порядке, а настройки не записались.
+    /// </summary>
+    /// <remarks>
+    /// Отдельный заголовок и отдельный повод: файл проекта уже загружен или сохранён, и
+    /// заголовок «Не удалось загрузить проект» отправлял бы чинить не тот файл. Молчаливая
+    /// неудача тоже не годится: без неё история тихо перестаёт пополняться.
+    /// </remarks>
+    private void ShowWorkspaceWarning()
+    {
+        if (ViewModel.WorkspaceProblem.Length > 0)
+            ShowError(Localizer.T("Dialog.Workspace.NotSaved"), ViewModel.WorkspaceProblem);
     }
 
     private string? AskSavePath()
